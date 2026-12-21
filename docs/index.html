@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracking data alone: one Bundesliga match</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Doto:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ion: #00010a; --gnd-2: #0a0c16; --ion-50: #151726; --ion-70: #0b0d18;
+  --cryo: #f5fbff; --mute: #7d8494; --rule: #22263a;
+  --plasma: #008cff; --plasma-3: #4db2ff; --energy: #f23b27; --energy-3: #f98b7e; --photon: #f2d827; --deimos: #41f2f0;
+  --home: var(--plasma); --away: var(--energy);
+  --font-body: "Archivo", system-ui, sans-serif; --font-mono: "Doto", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--ion); color: var(--cryo); }
+body {
+  margin: 0; font-family: var(--font-body); font-variation-settings: "wdth" 112; line-height: 1.5;
+  background: radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--plasma) 14%, transparent), transparent 60%), var(--ion);
+}
+main { max-width: 1160px; margin: 0 auto; padding: 32px 20px 80px; }
+h1, h2, h3 { font-variation-settings: "wdth" 125; font-weight: 800; letter-spacing: -0.01em; margin: 0; }
+h1 { font-size: clamp(1.9rem, 4.6vw, 3.3rem); line-height: 1.02; text-transform: uppercase; }
+h2 { font-size: clamp(1.25rem, 2.4vw, 1.7rem); text-transform: uppercase; margin-top: 56px; }
+h3 { font-size: 1rem; text-transform: uppercase; }
+p { max-width: 74ch; color: color-mix(in srgb, var(--cryo) 86%, transparent); }
+.kicker { font-family: var(--font-mono); font-weight: 800; color: var(--plasma-3); letter-spacing: .06em; font-size: .8rem; text-transform: uppercase; }
+.mono { font-family: var(--font-mono); font-weight: 800; font-variant-numeric: tabular-nums; }
+.mute { color: var(--mute); }
+.home { color: var(--plasma-3); } .away { color: var(--energy-3); }
+.note { border-left: 2px solid var(--photon); padding: 6px 12px; color: color-mix(in srgb, var(--cryo) 80%, transparent); max-width: 80ch; }
+.panel { background: linear-gradient(180deg, color-mix(in srgb, var(--plasma) 6%, transparent), transparent 70%), var(--gnd-2);
+         border: 1px solid color-mix(in srgb, var(--cryo) 11%, transparent); border-radius: 6px; padding: 16px; }
+.grid { display: grid; gap: 14px; }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 24px; }
+.tile .v { font-family: var(--font-mono); font-weight: 800; font-size: 2.1rem; line-height: 1.1; }
+.tile .l { font-size: .82rem; color: var(--mute); }
+.two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.three { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--mute); font-weight: 600; font-size: .78rem; text-transform: uppercase; }
+details { margin-top: 8px; } summary { cursor: pointer; color: var(--mute); font-size: .85rem; }
+.seg { display: inline-flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+.seg button { font: inherit; font-size: .85rem; color: var(--cryo); background: color-mix(in srgb, var(--gnd-2) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cryo) 14%, transparent); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { border-color: var(--plasma); background: color-mix(in srgb, var(--plasma) 14%, transparent); }
+.cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.card { border-top: 2px solid var(--club); }
+.card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card .num { font-family: var(--font-mono); font-weight: 800; font-size: 1.6rem; color: var(--club); }
+.card .nm { font-weight: 700; font-variation-settings: "wdth" 118; }
+.card dl { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 10px; margin: 10px 0 0; font-size: .82rem; }
+.card dt { color: var(--mute); } .card .row { grid-column: 1 / -1; display: flex; justify-content: space-between; margin-top: 6px; } .card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.card .hd { color: var(--mute); font-size: .7rem; text-transform: uppercase; }
+.diff { color: var(--photon); font-weight: 700; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82rem; color: var(--mute); margin: 6px 0; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.ramp { height: 8px; width: 160px; border-radius: 2px; display: inline-block; vertical-align: middle;
+        background: linear-gradient(90deg, var(--energy), #151726 50%, var(--plasma)); margin: 0 6px; }
+svg text { font-family: var(--font-body); fill: var(--mute); font-size: 11px; }
+#tip { position: fixed; pointer-events: none; z-index: 10; background: color-mix(in srgb, var(--ion) 94%, transparent);
+       border: 1px solid color-mix(in srgb, var(--cryo) 20%, transparent); border-radius: 4px; padding: 6px 9px; font-size: .8rem;
+       max-width: 260px; display: none; }
+canvas { width: 100%; height: auto; display: block; border-radius: 4px; }
+input[type=range] { width: 100%; accent-color: var(--plasma); }
+footer { margin-top: 64px; font-size: .82rem; color: var(--mute); }
+footer p { color: var(--mute); }
+a { color: var(--plasma-3); }
+</style>
+</head>
+<body>
+<div id="tip"></div>
+<main>
+  <div class="kicker">Personal research · non-commercial · DFL open data</div>
+  <h1 id="title">Tracking data alone</h1>
+  <p id="lede"></p>
+  <div class="grid tiles" id="tiles"></div>
+
+  <h2>Defensive stats: derived against official</h2>
+  <p id="def-lede"></p>
+  <div class="panel">
+    <table id="def-table"></table>
+    <p class="mute" style="font-size:.82rem">Per-player r: correlation of per-player counts, derived against official, over everyone who played. Precision and recall: the same player's event within 2 s of the official one, after aligning the event clock to the tracking (offsets <span id="offsets"></span>).</p>
+  </div>
+  <div class="legend" id="team-legend"></div>
+  <div class="grid three" id="def-scatter"></div>
+  <ul id="def-findings"></ul>
+
+  <h2>Fantasy points: derived against official</h2>
+  <p id="fp-lede"></p>
+  <div class="grid two">
+    <div class="panel"><h3>Points per player</h3><div id="fp-scatter"></div></div>
+    <div class="panel"><h3>Where the points differ</h3><div id="fp-diff"></div></div>
+  </div>
+
+  <h2>Team view</h2>
+  <div class="seg" id="team-seg"></div>
+  <div class="grid two">
+    <div class="panel"><h3>Pass network <span class="mute">(derived passes, starting XI, attacking →)</span></h3><div id="network"></div>
+      <p class="mute" style="font-size:.8rem">Node at the player's mean position, sized by passes made; lines for pairs with 4 or more passes either way, thicker for more.</p></div>
+    <div class="panel"><h3>Mean pitch control <span class="mute">(live play, every 2 s)</span></h3>
+      <div class="seg" id="half-seg"></div><div id="pcmap"></div>
+      <div class="legend"><span><span id="pc-away-name"></span></span><span class="ramp"></span><span id="pc-home-name"></span></div></div>
+  </div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="panel"><h3>Share of the pitch controlled, per minute</h3><div id="share"></div>
+      <details><summary>Table</summary><div id="share-table"></div></details></div>
+    <div class="panel"><h3>Pressing: pressure on the ball carrier, per 5 minutes</h3><div id="press"></div>
+      <details><summary>Table</summary><div id="press-table"></div></details></div>
+  </div>
+
+  <h2>Key moments: the three goals</h2>
+  <p>The 10 seconds before each goal and 2 after, with databallpy's pitch control under the players. Both teams are drawn with the home side attacking to the right, whatever the half.</p>
+  <div class="panel">
+    <div class="seg" id="moment-seg"></div>
+    <canvas id="replay" width="1050" height="680"></canvas>
+    <div style="display:flex; gap:12px; align-items:center; margin-top:10px">
+      <div class="seg" style="margin:0"><button id="play" aria-pressed="false">Play</button></div>
+      <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Time">
+      <span class="mono" id="clock" style="min-width:8ch; white-space:nowrap; text-align:right"></span>
+    </div>
+    <div class="legend" id="moment-legend"></div>
+  </div>
+
+  <h2>Player match cards</h2>
+  <p>Every player who played. Where a pair of numbers is shown, it's <b>official</b> then <b>derived</b> from tracking; a pair that differs is highlighted. Physical figures come from tracking only (floodlight), VAEP from socceraction.</p>
+  <div class="seg" id="card-seg"></div>
+  <div class="grid cards" id="cards"></div>
+
+  <footer>
+    <p><b>Data:</b> Sportec Open DFL dataset, © Deutsche Fußball Liga (DFL), CC BY 4.0. Bassek, M., Rein, R., Weber, H. &amp; Memmert, D. (2025). An integrated dataset of spatiotemporal and event data in elite soccer. <i>Scientific Data</i> 12, 195. doi:10.1038/s41597-025-04505-y.</p>
+    <p><b>Libraries:</b> kloppy (BSD-3-Clause), socceraction (MIT), floodlight (MIT), databallpy (MIT). Methods: VAEP (Decroos et al. 2019), pitch control after Fernandez &amp; Born (2018), pressure after Andrienko et al. (2017).</p>
+    <p>Personal, non-commercial research. Not affiliated with the DFL, the clubs or any fantasy game. Method and caveats: README.</p>
+  </footer>
+</main>
+<script src="data.js"></script>
+<script>
+const D = window.DATA, M = D.match;
+const HOME = M.home, AWAY = M.away;
+const COL = { [HOME]: "#008cff", [AWAY]: "#f23b27" };
+const SOFT = { [HOME]: "#4db2ff", [AWAY]: "#f98b7e" };
+const short = t => t.replace("FC Bayern München", "Bayern").replace("1. FC Köln", "Köln");
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, kids = []) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); kids.forEach(k => e.appendChild(k)); return e; };
+const fmt = (v, d = 0) => v == null ? "–" : Number(v).toFixed(d);
+const pct = v => v == null ? "–" : Math.round(v * 100) + "%";
+
+// tooltip: anything with data-tip
+const tip = $("tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest && e.target.closest("[data-tip]");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.innerHTML = t.getAttribute("data-tip"); tip.style.display = "block";
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+});
+
+// header
+$("title").textContent = "Tracking data alone";
+$("lede").innerHTML = `${short(HOME)} ${M.score[0]}–${M.score[1]} ${short(AWAY)}, ${M.competition}, ${M.date}. ` +
+  `Every number marked <i>derived</i> on this page comes from player and ball positions only (25 Hz, used at 12.5 Hz), ` +
+  `with no event feed. The official DFL event data is the reference it is checked against.`;
+const T = D.tiles;
+const tiles = [
+  [`${T.goals[0]}/${T.goals[1]}`, "goals found from tracking"],
+  [`${T.scorers[0]}/${T.scorers[1]}`, "scorers right"],
+  [`${T.assists[0]}/${T.assists[1]}`, "assists right"],
+  [`${T.minutes[0]}/${T.minutes[1]}`, "players' minutes within 1"],
+  [fmt(T.passes_r, 2), "passes, per-player r"],
+  [fmt(T.cbi_r, 2), "clearances + blocks + interceptions, r"],
+  [`${D.fantasy.exact}/${D.fantasy.n}`, "fantasy totals exactly right"],
+];
+$("tiles").innerHTML = tiles.map(([v, l]) => `<div class="panel tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+$("offsets").textContent = Object.entries(T.offsets).map(([h, o]) => `half ${h}: ${o > 0 ? "+" : ""}${o.toFixed(2)} s`).join(", ");
+$("team-legend").innerHTML = [HOME, AWAY].map(t => `<span><i style="background:${COL[t]}"></i>${t}</span>`).join("");
+
+// defence table + scatters
+const DEFN = { tackles: "Tackles won", interceptions: "Interceptions", recoveries: "Recoveries", clearances: "Clearances",
+               blocks: "Blocks", passes: "Passes", shots: "Shots" };
+$("def-table").innerHTML = `<tr><th>Stat</th><th>Official</th><th>Derived</th><th>Per-player r</th><th>Precision ±2 s</th><th>Recall ±2 s</th></tr>` +
+  D.defence.map(s => `<tr><td>${DEFN[s.stat]}</td><td>${s.official}</td><td>${s.derived}</td><td>${fmt(s.r, 2)}</td>` +
+    `<td>${pct(s.match["2.0"].precision)}</td><td>${pct(s.match["2.0"].recall)}</td></tr>`).join("");
+const byStat = Object.fromEntries(D.defence.map(s => [s.stat, s]));
+$("def-lede").textContent = `The same rules that find passes almost perfectly (per-player r ${fmt(byStat.passes.r, 2)}) disagree with the official ` +
+  `defensive counts. Mostly that's because the rules count every change of possession, while the DFL's operators log a narrow, judged set.`;
+
+function scatter(host, pts, title, opts = {}) {
+  const W = 320, H = 272, L = 40, R = 12, Tp = 40, B = 34;
+  const mx = Math.max(1, ...pts.map(p => Math.max(p.o, p.d)));
+  const nice = v => { const m = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(k => k * m).find(s => s >= v); };
+  const top = Math.ceil(mx / nice(mx / 4)) * nice(mx / 4);
+  const sx = v => L + v / top * (W - L - R), sy = v => H - B - v / top * (H - Tp - B);
+  const s = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": title });
+  const ticks = [0, top / 2, top];
+  ticks.forEach(t => { s.appendChild(el("line", { x1: L, x2: W - R, y1: sy(t), y2: sy(t), stroke: "#1b1e2e", "stroke-width": 1 }));
+    const tx = el("text", { x: L - 6, y: sy(t) + 4, "text-anchor": "end" }); tx.textContent = +t.toFixed(1); s.appendChild(tx);
+    const ty = el("text", { x: sx(t), y: H - B + 16, "text-anchor": "middle" }); ty.textContent = +t.toFixed(1); s.appendChild(ty); });
+  s.appendChild(el("line", { x1: sx(0), y1: sy(0), x2: sx(top), y2: sy(top), stroke: "#7d8494", "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
+  const lab = el("text", { x: sx(top) - 2, y: sy(top) + 14, "text-anchor": "end" }); lab.textContent = "derived = official"; s.appendChild(lab);
+  const t1 = el("text", { x: L, y: 14, style: "fill:#f5fbff;font-weight:700;font-size:12px" }); t1.textContent = title; s.appendChild(t1);
+  const xl = el("text", { x: W - R, y: H - 4, "text-anchor": "end" }); xl.textContent = "official →"; s.appendChild(xl);
+  const yl = el("text", { x: L, y: 30 }); yl.textContent = "derived ↑"; s.appendChild(yl);
+  const seen = {};
+  pts.forEach(p => { const k = p.o + "," + p.d, n = seen[k] = (seen[k] || 0) + 1;      // players on the same counts fan out
+    const ang = n * 2.4, rad = n > 1 ? 3.2 * Math.sqrt(n - 1) : 0;
+    const c = el("circle", { cx: sx(p.o) + rad * Math.cos(ang), cy: sy(p.d) + rad * Math.sin(ang), r: 4.5, fill: COL[p.team], "fill-opacity": .9, stroke: "#0a0c16", "stroke-width": 2,
+      "data-tip": `<b>${p.name}</b><br>${short(p.team)}<br>official ${p.o} · derived ${p.d}` });
+    s.appendChild(c); });
+  const box = document.createElement("div"); box.className = "panel"; box.appendChild(s);
+  if (opts.r != null) { const r = document.createElement("div"); r.className = "mute"; r.style.fontSize = ".8rem";
+    r.textContent = `per-player r ${fmt(opts.r, 2)}`; box.appendChild(r); }
+  if (opts.bare) { box.className = ""; }
+  host.appendChild(box);
+}
+["tackles", "interceptions", "recoveries", "clearances", "blocks", "passes"].forEach(k =>
+  scatter($("def-scatter"), byStat[k].points, DEFN[k], { r: byStat[k].r }));
+$("def-scatter").insertAdjacentHTML("afterend", `<p class="mute" style="font-size:.8rem">Each dot is a player. Players on the same pair of counts are fanned out around it; hover for names and numbers.</p>`);
+const ratio = k => (byStat[k].derived / Math.max(1, byStat[k].official)).toFixed(1);
+$("def-findings").innerHTML = [
+  `<b>Interceptions</b> are the widest gap: ${byStat.interceptions.derived} derived against ${byStat.interceptions.official} official (${ratio("interceptions")}×). The rules call any fast ball that ends with an opponent an interception; the DFL logs one only when a player reads a pass and cuts it out.`,
+  `<b>Tackles</b> track the official players best of the defensive stats (r ${fmt(byStat.tackles.r, 2)}) but are over-counted (${byStat.tackles.derived} against ${byStat.tackles.official}): any contested change of control within 2.5 m reads as a tackle.`,
+  `<b>Clearances</b> agree on the total (${byStat.clearances.derived} against ${byStat.clearances.official}) but not on who made them (r ${fmt(byStat.clearances.r, 2)}): in a crowded box the nearest player to the ball is often not the one who kicked it.`,
+  `<b>Blocks</b> are too rare in one match to judge (${byStat.blocks.official} official).`,
+  `<b>VAEP doesn't carry over.</b> Per-player VAEP from derived actions correlates at r ${fmt(T.vaep_r, 2)} with VAEP from official actions, against 0.96 for plain pass counts. The model, trained on the DFL's own events from six other matches, learned that an interception is rare and valuable; the rules' 332 interceptions inherit that value. Action values depend on whose definitions the model was trained on.`,
+  `Event timing is the harder test: within 2 s the derived events find ${pct(byStat.passes.match["2.0"].recall)} of official passes but only ${pct(byStat.tackles.match["2.0"].recall)} of tackles and ${pct(byStat.recoveries.match["2.0"].recall)} of recoveries.`,
+].map(s => `<li><p>${s}</p></li>`).join("");
+
+// fantasy
+const F = D.fantasy;
+$("fp-lede").innerHTML = `FPL-style points (minutes, goals, assists, clean sheets, saves, goals conceded, defensive contribution, cards, bonus) computed twice: from the official events and from tracking. ` +
+  `Cards can't be seen in tracking, so both sides use the official cards. <b>${F.exact} of ${F.n}</b> totals match exactly; the mean gap is ${F.mae} points. ` +
+  `Goals, assists, minutes, clean sheets and goals conceded agree. Almost all of the gap is the defensive-contribution bonus: <b>${F.defcon_derived}</b> players reach its threshold on derived counts against <b>${F.defcon_official}</b> on official ones, and bonus points follow from there.`;
+scatter($("fp-scatter"), D.cards.map(c => ({ name: c.name, team: c.team, o: c.fp[0], d: c.fp[1] })), "Fantasy points", { r: F.r, bare: true });
+$("fp-scatter").insertAdjacentHTML("beforeend", `<p class="mute" style="font-size:.8rem">Players on the same pair of numbers are fanned out around it. Hover for names.</p>`);
+const parts = ["minutes", "goals", "assists", "clean_sheet", "saves", "conceded", "defcon", "cards", "bonus"];
+const diffs = D.cards.filter(c => c.fp[0] !== c.fp[1]).sort((a, b) => Math.abs(b.fp[1] - b.fp[0]) - Math.abs(a.fp[1] - a.fp[0]));
+$("fp-diff").innerHTML = `<table><tr><th>Player</th><th>Official</th><th>Derived</th><th>Why</th></tr>` +
+  diffs.map(c => `<tr><td><span style="color:${SOFT[c.team]}">●</span> ${c.name}</td><td>${c.fp[0]}</td><td>${c.fp[1]}</td><td class="mute" style="text-align:left">` +
+    parts.filter(k => c.fp_parts[k][0] !== c.fp_parts[k][1]).map(k => `${k.replace("_", " ")} ${c.fp_parts[k][0]}→${c.fp_parts[k][1]}`).join(", ") + `</td></tr>`).join("") + `</table>`;
+
+// pitch drawing (metres from the centre spot; y up)
+function pitch(svg, pad = 3) {
+  const g = el("g", { stroke: "#f5fbff", "stroke-opacity": .28, fill: "none", "stroke-width": .3 });
+  const L = 52.5, W = 34;
+  g.appendChild(el("rect", { x: -L, y: -W, width: 105, height: 68 }));
+  g.appendChild(el("line", { x1: 0, y1: -W, x2: 0, y2: W }));
+  g.appendChild(el("circle", { cx: 0, cy: 0, r: 9.15 }));
+  for (const s of [-1, 1]) {
+    g.appendChild(el("rect", { x: s > 0 ? L - 16.5 : -L, y: -20.16, width: 16.5, height: 40.32 }));
+    g.appendChild(el("rect", { x: s > 0 ? L - 5.5 : -L, y: -9.16, width: 5.5, height: 18.32 }));
+    g.appendChild(el("rect", { x: s > 0 ? L : -L - 1.5, y: -3.66, width: 1.5, height: 7.32 }));
+  }
+  svg.appendChild(g);
+}
+const pitchSvg = () => el("svg", { viewBox: "-56 -37 112 74", width: "100%" });
+const Y = y => -y;    // data y up -> screen y down
+
+// team view
+let team = HOME, half = "1";
+function network() {
+  const n = D.networks[team], host = $("network"); host.innerHTML = "";
+  const s = pitchSvg(); pitch(s);
+  const pos = Object.fromEntries(n.nodes.map(p => [p.id, p]));
+  const mxE = Math.max(...n.edges.map(e => e.n), 1), mxN = Math.max(...n.nodes.map(p => p.n), 1);
+  n.edges.forEach(e => { const a = pos[e.a], b = pos[e.b];
+    s.appendChild(el("line", { x1: a.x, y1: Y(a.y), x2: b.x, y2: Y(b.y), stroke: COL[team], "stroke-opacity": .25 + .55 * e.n / mxE,
+      "stroke-width": .3 + 1.6 * e.n / mxE, "stroke-linecap": "round", "data-tip": `${a.name} ↔ ${b.name}: ${e.n} passes` })); });
+  n.nodes.forEach(p => { const r = 1.4 + 2.2 * Math.sqrt(p.n / mxN);
+    s.appendChild(el("circle", { cx: p.x, cy: Y(p.y), r, fill: COL[team], stroke: "#0a0c16", "stroke-width": .5,
+      "data-tip": `<b>${p.name}</b> (${p.number})<br>${p.n} passes made` }));
+    const t = el("text", { x: p.x, y: Y(p.y) + .9, "text-anchor": "middle", style: "fill:#f5fbff;font-size:2.4px;font-weight:700;pointer-events:none" });
+    t.textContent = p.number; s.appendChild(t); });
+  host.appendChild(s);
+}
+function pcColor(v) {   // v: home control 0..1 -> energy (away) .. neutral .. plasma (home)
+  const lerp = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
+  const n = [21, 23, 38], h = [0, 140, 255], a = [242, 59, 39];
+  const c = v >= .5 ? lerp(n, h, (v - .5) * 2) : lerp(n, a, (.5 - v) * 2);
+  return `rgb(${c.join(",")})`;
+}
+function pcmap() {
+  const [NX, NY] = D.space.grid, g = D.space.mean_pc[half], host = $("pcmap"); host.innerHTML = "";
+  const s = pitchSvg(); const dx = 105 / (NX - 1), dy = 68 / (NY - 1);
+  const flip = team === HOME ? 1 : -1;       // show the chosen team attacking right
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    let v = g[j * NX + i]; const x = (-52.5 + i * dx) * flip, y = (-34 + j * dy) * flip;
+    s.appendChild(el("rect", { x: x - dx / 2, y: Y(y) - dy / 2, width: dx + .05, height: dy + .05, fill: pcColor(v),
+      "data-tip": `${short(HOME)} control ${Math.round(v * 100)}%` }));
+  }
+  pitch(s); host.appendChild(s);
+  $("pc-away-name").textContent = short(AWAY) + " control"; $("pc-home-name").textContent = short(HOME) + " control";
+}
+function lines(host, series, opts) {
+  host.innerHTML = "";
+  const W = 520, H = 220, L = 40, R = 70, Tp = 12, B = 30;
+  const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1]));
+  const x0 = 0, x1 = Math.max(...xs), y0 = opts.y0 ?? 0, y1 = opts.y1 ?? Math.max(...ys) * 1.1;
+  const sx = v => L + (v - x0) / (x1 - x0) * (W - L - R), sy = v => H - B - (v - y0) / (y1 - y0) * (H - Tp - B);
+  const s = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%" });
+  (opts.yticks || [y0, (y0 + y1) / 2, y1]).forEach(t => { s.appendChild(el("line", { x1: L, x2: W - R, y1: sy(t), y2: sy(t), stroke: "#1b1e2e" }));
+    const tx = el("text", { x: L - 6, y: sy(t) + 4, "text-anchor": "end" }); tx.textContent = opts.yfmt ? opts.yfmt(t) : Math.round(t); s.appendChild(tx); });
+  [0, 15, 30, 45, 60, 75, 90].filter(t => t <= x1).forEach(t => { const tx = el("text", { x: sx(t), y: H - B + 16, "text-anchor": "middle" }); tx.textContent = t + "'"; s.appendChild(tx); });
+  if (opts.ref != null) { s.appendChild(el("line", { x1: L, x2: W - R, y1: sy(opts.ref), y2: sy(opts.ref), stroke: "#7d8494", "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
+    const t = el("text", { x: W - R + 4, y: sy(opts.ref) + 4 }); t.textContent = opts.refLabel; s.appendChild(t); }
+  if (opts.vline) { s.appendChild(el("line", { x1: sx(opts.vline), x2: sx(opts.vline), y1: Tp, y2: H - B, stroke: "#22263a" })); }
+  (opts.marks || []).forEach((m, k) => { s.appendChild(el("line", { x1: sx(m.x), x2: sx(m.x), y1: Tp, y2: H - B, stroke: "#f2d827", "stroke-opacity": .5, "stroke-dasharray": "2 3" }));
+    const t = el("text", { x: sx(m.x) + 2, y: H - B - 6 - (k % 2) * 12, style: "fill:#f2d827;font-size:10px" }); t.textContent = m.label; s.appendChild(t); });
+  series.forEach(se => {
+    s.appendChild(el("path", { d: se.pts.map((p, i) => (i ? "L" : "M") + sx(p[0]) + "," + sy(p[1])).join(""), fill: "none", stroke: se.color,
+      "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    se.pts.forEach(p => s.appendChild(el("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 6, fill: "transparent",
+      "data-tip": `${se.name}<br>${Math.round(p[0])}': ${opts.yfmt ? opts.yfmt(p[1]) : p[1].toFixed(1)}` })));
+    const last = se.pts[se.pts.length - 1];
+    s.appendChild(el("circle", { cx: sx(last[0]), cy: sy(last[1]), r: 4, fill: se.color, stroke: "#0a0c16", "stroke-width": 2 }));
+    const t = el("text", { x: sx(last[0]) + 8, y: sy(last[1]) + 4 + (se.dy || 0), style: "fill:#f5fbff" }); t.textContent = se.name; s.appendChild(t);
+  });
+  host.appendChild(s);
+}
+const goalMarks = D.goals.map(g => ({ x: g.t / 60 + (g.period === 2 ? 45 : 0), label: (g.scorer || "").split(" ").pop() + (g.penalty ? " (pen)" : "") }));
+function teamCharts() {
+  const sh = D.space.share_per_minute.map(r => [r.m + (r.period === 2 ? 45 : 0) + .5, r.home_share]);
+  const sm = sh.map((p, i) => [p[0], sh.slice(Math.max(0, i - 2), i + 3).reduce((a, q) => a + q[1], 0) / sh.slice(Math.max(0, i - 2), i + 3).length]);
+  lines($("share"), [{ name: short(HOME), color: COL[HOME], pts: sm }], { y0: .2, y1: .8, yticks: [.2, .5, .8], yfmt: v => Math.round(v * 100) + "%",
+    ref: .5, refLabel: "even", vline: 45, marks: goalMarks });
+  $("share-table").innerHTML = `<table><tr><th>Minute</th><th>${short(HOME)} share</th></tr>` + sh.map(p => `<tr><td>${Math.floor(p[0])}'</td><td>${Math.round(p[1] * 100)}%</td></tr>`).join("") + `</table>`;
+  const pb = D.space.press_blocks;
+  const ser = [HOME, AWAY].map((t, k) => ({ name: short(t), color: COL[t], dy: k ? 10 : -4,
+    pts: pb.filter(r => r.team === t).map(r => [r.block * 5 + 2.5 + (r.period === 2 ? 45 : 0), r.pressure]) }));
+  lines($("press"), ser, { y0: 0, vline: 45, marks: goalMarks });
+  $("press-table").innerHTML = `<table><tr><th>Minutes</th><th>${short(HOME)} pressing</th><th>${short(AWAY)} pressing</th></tr>` +
+    ser[0].pts.map((p, i) => `<tr><td>${Math.round(p[0] - 2.5)}–${Math.round(p[0] + 2.5)}'</td><td>${p[1].toFixed(1)}</td><td>${(ser[1].pts[i] || [0, 0])[1].toFixed(1)}</td></tr>`).join("") + `</table>`;
+}
+$("team-seg").innerHTML = [HOME, AWAY].map(t => `<button data-team="${t}" aria-pressed="${t === team}">${t}</button>`).join("");
+$("team-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; team = b.dataset.team;
+  [...$("team-seg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); network(); pcmap(); };
+$("half-seg").innerHTML = ["1", "2"].map(h => `<button data-h="${h}" aria-pressed="${h === half}">${h === "1" ? "First" : "Second"} half</button>`).join("");
+$("half-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; half = b.dataset.h;
+  [...$("half-seg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); pcmap(); };
+network(); pcmap(); teamCharts();
+
+// key moments replay
+const cv = $("replay"), cx = cv.getContext("2d");
+let mi = 0, fi = 0, playing = null;
+const S = 10, OX = 52.5 + 0, OY = 34;   // 10 px per metre
+const px = x => (x + 52.5) * S, py = y => (34 - y) * S;
+function draw() {
+  const m = D.moments[mi], f = m.frames[fi], [NX, NY] = D.space.grid;
+  cx.fillStyle = "#0a0c16"; cx.fillRect(0, 0, cv.width, cv.height);
+  const dx = 105 / (NX - 1) * S, dy = 68 / (NY - 1) * S;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    cx.fillStyle = pcColor(f.pc[j * NX + i] / 99); cx.globalAlpha = .85;
+    cx.fillRect(px(-52.5 + i * 105 / (NX - 1)) - dx / 2, py(-34 + j * 68 / (NY - 1)) - dy / 2, dx + 1, dy + 1);
+  }
+  cx.globalAlpha = 1; cx.strokeStyle = "rgba(245,251,255,.35)"; cx.lineWidth = 2;
+  cx.strokeRect(px(-52.5), py(34), 1050, 680); cx.beginPath(); cx.moveTo(px(0), py(34)); cx.lineTo(px(0), py(-34)); cx.stroke();
+  cx.beginPath(); cx.arc(px(0), py(0), 9.15 * S, 0, 7); cx.stroke();
+  for (const s of [-1, 1]) { cx.strokeRect(s > 0 ? px(52.5 - 16.5) : px(-52.5), py(20.16), 165, 403.2);
+    cx.strokeRect(s > 0 ? px(52.5 - 5.5) : px(-52.5), py(9.16), 55, 183.2); }
+  for (const [x, y, home, num] of f.players) {
+    cx.beginPath(); cx.arc(px(x), py(y), 11, 0, 7); cx.fillStyle = home ? "#008cff" : "#f23b27"; cx.fill();
+    cx.lineWidth = 2.5; cx.strokeStyle = "#f5fbff"; cx.stroke();
+    cx.fillStyle = "#f5fbff"; cx.font = "700 11px Archivo, sans-serif"; cx.textAlign = "center"; cx.fillText(num ?? "", px(x), py(y) + 4);
+  }
+  if (Number.isFinite(f.ball[0])) { cx.beginPath(); cx.arc(px(f.ball[0]), py(f.ball[1]), 6, 0, 7); cx.fillStyle = "#f2d827"; cx.fill();
+    cx.lineWidth = 2; cx.strokeStyle = "#00010a"; cx.stroke(); }
+  $("clock").textContent = (f.t >= 0 ? "+" : "") + f.t.toFixed(1) + " s";
+  $("scrub").value = fi;
+}
+function setMoment(k) { mi = k; fi = 0; $("scrub").max = D.moments[k].frames.length - 1;
+  [...$("moment-seg").children].forEach((b, i) => b.setAttribute("aria-pressed", i === k)); draw(); }
+$("moment-seg").innerHTML = D.moments.map((m, k) => { const min = Math.floor(m.clock / 60) + (m.period === 2 ? 45 : 0) + 1;
+  return `<button aria-pressed="${k === 0}">${min}' ${m.scorer}${m.penalty ? " (penalty)" : m.assist ? " (assist " + m.assist.split(" ").pop() + ")" : ""}</button>`; }).join("");
+$("moment-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; stop(); setMoment([...$("moment-seg").children].indexOf(b)); };
+$("scrub").oninput = e => { stop(); fi = +e.target.value; draw(); };
+function stop() { if (playing) clearInterval(playing); playing = null; $("play").textContent = "Play"; $("play").setAttribute("aria-pressed", "false"); }
+$("play").onclick = () => { if (playing) return stop(); if (fi >= D.moments[mi].frames.length - 1) fi = 0;
+  $("play").textContent = "Pause"; $("play").setAttribute("aria-pressed", "true");
+  playing = setInterval(() => { fi++; if (fi >= D.moments[mi].frames.length) { fi = D.moments[mi].frames.length - 1; stop(); } draw(); }, 200); };
+$("moment-legend").innerHTML = `<span><i style="background:#008cff"></i>${HOME} (attacking →)</span><span><i style="background:#f23b27"></i>${AWAY}</span>` +
+  `<span><i style="background:#f2d827"></i>ball</span><span>pitch control: ${short(AWAY)}<span class="ramp"></span>${short(HOME)}</span>`;
+setMoment(0);
+
+// player cards
+let cardTeam = "all";
+function cards() {
+  const L = D.cards.filter(c => cardTeam === "all" || c.team === cardTeam);
+  const pair = (a, b, d = 0) => `<dd>${fmt(a, d)}</dd><dd class="${a !== b ? "diff" : ""}">${fmt(b, d)}</dd>`;
+  $("cards").innerHTML = L.map(c => `<div class="panel card" style="--club:${COL[c.team]}">
+    <div class="top"><div><div class="nm">${c.name}</div><div class="mute" style="font-size:.8rem">${short(c.team)} · ${c.pos}</div></div><div class="num">${c.number ?? ""}</div></div>
+    <dl><div class="row hd"><span>Tracking only</span></div>
+      <dt>Distance</dt><dd></dd><dd>${c.km.toFixed(2)} km</dd>
+      <dt>Above 19.8 km/h</dt><dd></dd><dd>${c.hsr} m</dd>
+      <dt>Sprints</dt><dd></dd><dd>${c.sprints}</dd>
+      <dt>Top speed</dt><dd></dd><dd>${c.top} km/h</dd>
+      <div class="row hd"><span>Compared</span><span>official · derived</span></div>
+      <dt>Minutes</dt>${pair(c.mins[0], c.mins[1])}
+      <dt>Goals · assists</dt>${pair(c.goals[0] + c.assists[0] / 10, c.goals[1] + c.assists[1] / 10, 1).replace(/(\d)\.(\d)/g, "$1 · $2")}
+      <dt>Passes</dt>${pair(c.stats.passes[0], c.stats.passes[1])}
+      <dt>Tackles</dt>${pair(c.stats.tackles[0], c.stats.tackles[1])}
+      <dt>Interceptions</dt>${pair(c.stats.interceptions[0], c.stats.interceptions[1])}
+      <dt>Recoveries</dt>${pair(c.stats.recoveries[0], c.stats.recoveries[1])}
+      <dt>Clearances</dt>${pair(c.stats.clearances[0], c.stats.clearances[1])}
+      <dt>VAEP</dt>${pair(c.vaep[0], c.vaep[1], 2)}
+      <dt><b>Fantasy points</b></dt>${pair(c.fp[0], c.fp[1]).replace(/<dd/g, '<dd style="font-weight:800"')}
+    </dl></div>`).join("");
+}
+$("card-seg").innerHTML = ["all", HOME, AWAY].map(t => `<button data-t="${t}" aria-pressed="${t === cardTeam}">${t === "all" ? "Both teams" : t}</button>`).join("");
+$("card-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; cardTeam = b.dataset.t;
+  [...$("card-seg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); cards(); };
+cards();
+</script>
+</body>
+</html>

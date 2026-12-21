@@ -1,0 +1,8 @@
+socceraction==1.5.3
+pandera==0.17.2
+multimethod==1.10
+numpy==1.26.4
+pandas==2.1.4
+xgboost==3.2.0
+scikit-learn==1.9.1
+pyarrow==16.1.0

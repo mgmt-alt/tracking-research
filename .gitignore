@@ -1,0 +1,6 @@
+data/
+.venv/
+.venv-vaep/
+__pycache__/
+*.pyc
+.env
