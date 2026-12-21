@@ -10,6 +10,8 @@ Coordinates: metres from the centre spot, x along the pitch, ball (n, 3) = x, y,
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 
@@ -58,13 +60,21 @@ def controls(X, Y, ball, alive, radius: float, hz: float = 12.5):
 
 
 def own_goal_x(X, team_arr, period, length: float = LENGTH):
-    """Per (team, period): x of the goal the team defends (side where its players stand on average)."""
+    """Per (team, period): x of the goal the team defends: the side of its deepest
+    player on average among those on the pitch for most of the half, the
+    goalkeeper. (The team's mean position fails when one side
+    camps in the other's half: Düsseldorf in DFL J03WR9.)"""
     out = {}
     for tm in set(team_arr):
         cols = np.where(team_arr == tm)[0]
         for h in np.unique(period):
-            m = period == h
-            out[(tm, h)] = -length / 2 if np.nanmean(X[m][:, cols]) < 0 else length / 2
+            with np.errstate(all="ignore"), warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                Xh = X[period == h][:, cols]
+                mx = np.nanmean(Xh, axis=0)
+            mx[np.isfinite(Xh).mean(axis=0) < 0.5] = np.nan        # only players there most of the half
+            k = int(np.nanargmax(np.abs(mx)))
+            out[(tm, h)] = -length / 2 if mx[k] < 0 else length / 2
     return out
 
 

@@ -51,6 +51,11 @@ def minutes(a: dict) -> dict:
     return {p: int(round(on[:, i].sum() / HZ / 60)) for i, p in enumerate(a["pids"])}
 
 
+# The ball can go live up to about 3 m from the spot at a kick-off: J03WQQ's restart
+# after its only goal was 3.0 m away, so the radius is 4 m (3 m missed that goal).
+KICKOFF_R = 4.0
+
+
 def detect_goals(a: dict, runs: list, attack: dict) -> pd.DataFrame:
     """A goal, as tracking sees it: play restarts with a kick-off (the ball goes live on
     the centre spot) after a dead ball whose last live position was in a goal mouth.
@@ -65,7 +70,7 @@ def detect_goals(a: dict, runs: list, attack: dict) -> pd.DataFrame:
     team_of = a["team"]
     out = []
     for j in starts:
-        if np.hypot(b[j, 0], b[j, 1]) > 3:
+        if np.hypot(b[j, 0], b[j, 1]) > KICKOFF_R:
             continue                                          # not a kick-off
         i = j - 1
         while i > 0 and not alive[i]:

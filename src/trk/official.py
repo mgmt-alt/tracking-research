@@ -149,19 +149,37 @@ def parse(match: str) -> dict:
         if loose and h0 == h1 and k1 in ("play", "other", "shot", "clear") and tm0 and tm1 and tm1 != tm0 and t1 - t0 <= 4:
             stats.append({"t": t1, "period": h1, "type": "recoveries", "player": p1, "team": tm1})
     lengths = {h: clock["end"][h] - clock["start"][h] for h in clock["start"] if h in clock["end"]}
+    # Half-time substitutions (and cards) are logged in the interval, before the
+    # second-half kick-off, so the period clock puts them late in the first half
+    # (e.g. 61'): move them to the start of the second half.
+    for rows in (subs, cards):
+        for r in rows:
+            if r["period"] == 1 and r["t"] > lengths.get(1, float("inf")):
+                r["period"], r["t"] = 2, 0.0
     sp = pd.DataFrame(spadl).sort_values(["period", "t"]).reset_index(drop=True)
     return {"stats": pd.DataFrame(stats), "spadl": sp, "goals": pd.DataFrame(goals), "cards": pd.DataFrame(cards),
             "subs": pd.DataFrame(subs), "lengths": lengths}
 
 
-def minutes(players: list[dict], subs: pd.DataFrame, lengths: dict) -> dict:
-    """Minutes per player from the starting XI and substitutions (as FPL counts them)."""
+def sent_off(cards: pd.DataFrame | None) -> list[dict]:
+    """Red cards (straight or second yellow) as {player, period, t}."""
+    if cards is None or not len(cards):
+        return []
+    red = cards["card"].astype(str).str.lower().str.contains("red|yellowred|second")
+    return cards[red][["player", "period", "t"]].to_dict("records")
+
+
+def minutes(players: list[dict], subs: pd.DataFrame, lengths: dict, cards: pd.DataFrame | None = None) -> dict:
+    """Minutes per player from the starting XI, substitutions and sendings-off
+    (as FPL counts them: a player sent off stops accruing minutes)."""
     on, off = {}, {}
     full = sum(lengths.values())
     offset = {1: 0.0, 2: lengths.get(1, 0.0)}
     for r in subs.itertuples():
         on[r.on] = offset[r.period] + r.t
         off[r.off] = offset[r.period] + r.t
+    for r in sent_off(cards):
+        off[r["player"]] = min(off.get(r["player"], full), offset[r["period"]] + r["t"])
     out = {}
     for p in players:
         start = 0.0 if p["starter"] else on.get(p["id"])

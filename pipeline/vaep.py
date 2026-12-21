@@ -13,11 +13,13 @@ Writes data/work/<match>/vaep_official.parquet and vaep_derived.parquet.
 from __future__ import annotations
 
 import glob
+import os
 import sys
 import warnings
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import socceraction.spadl.config as cfg
 from socceraction.spadl.base import _add_dribbles
@@ -25,6 +27,7 @@ from socceraction.vaep import VAEP
 
 warnings.filterwarnings("ignore")
 SP = Path("data/work/spadl")
+SEEDS = [int(x) for x in os.environ.get("VAEP_SEEDS", "0,1,2,3,4").split(",")]
 
 
 def home_team(match: str) -> str:
@@ -61,16 +64,24 @@ def main(match: str) -> None:
         Y.append(v.compute_labels(g, a))
     X, Y = pd.concat(X), pd.concat(Y)
     print(f"training on {len(train)} matches, {len(X)} actions; goals scored labels: {int(Y['scores'].sum())}")
-    v.fit(X, Y, learner="xgboost", val_size=0.2)
+    # socceraction draws its validation split (used for early stopping) from np.random,
+    # and the per-player totals move noticeably with it (r 0.12-0.36 on J03WMX over
+    # seeds 0-4). So VAEP here is the mean of SEEDS models, each with its own split.
     out = Path("data/work") / match
-    for side in ("official", "derived"):
+    rated = {"official": [], "derived": []}
+    for seed in SEEDS:
+        np.random.seed(seed)
+        v.fit(X, Y, learner="xgboost", val_size=0.2)
+        for side in rated:
+            a = to_ids(pd.read_parquet(out / f"spadl_{side}.parquet"))
+            rated[side].append(v.rate(game(match, a), a))
+    for side, rs in rated.items():
         a = to_ids(pd.read_parquet(out / f"spadl_{side}.parquet"))
-        r = v.rate(game(match, a), a)
+        r = sum(rs) / len(rs)
         res = pd.concat([a, r], axis=1)
         res.to_parquet(out / f"vaep_{side}.parquet")
         top = res.groupby("player_id")["vaep_value"].sum().sort_values(ascending=False)
         print(side, len(a), "actions; total VAEP", round(res["vaep_value"].sum(), 2), "| top:", top.head(3).round(2).to_dict())
-
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else "J03WMX")

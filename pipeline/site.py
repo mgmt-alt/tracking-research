@@ -1,12 +1,17 @@
-"""Step 6: gather everything into docs/data.js for the static page.
+"""Step 6: gather everything into the static page's data files.
 
-    python pipeline/site.py J03WMX
+    python pipeline/site.py            # every match with outputs in data/work
+
+Writes docs/data/index.js (match list, pooled results over all matches) and
+docs/data/<match>.js per match, which the page loads when that match is picked.
 """
 
 from __future__ import annotations
 
+import glob
 import json
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +21,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from trk import derived as D  # noqa: E402
 
 DEF = ["tackles", "interceptions", "recoveries", "clearances", "blocks"]
+ALL = ["J03WMX", "J03WN1", "J03WOH", "J03WOY", "J03WPY", "J03WQQ", "J03WR9"]
+SHORT = {"1. FC Köln": "Köln", "FC Bayern München": "Bayern", "VfL Bochum 1848": "Bochum",
+         "Bayer 04 Leverkusen": "Leverkusen", "Fortuna Düsseldorf": "Düsseldorf", "SSV Jahn Regensburg": "Regensburg",
+         "F.C. Hansa Rostock": "Rostock", "1. FC Nürnberg": "Nürnberg", "FC St. Pauli": "St. Pauli",
+         "1. FC Kaiserslautern": "Kaiserslautern"}
+
+
+def match_meta(match: str) -> dict:
+    f = glob.glob(f"data/raw/*matchinformation*{match}.xml")[0]
+    g = ET.parse(f).getroot().find(".//General").attrib
+    comp = f"{g['CompetitionName']} {g['Season'].replace('/20', '/')}, matchday {g['MatchDay']}"
+    return {"competition": comp, "date": g["KickoffTime"][:10], "result": g.get("Result")}
 
 
 def r(a, b):
@@ -23,7 +40,7 @@ def r(a, b):
     return round(float(np.corrcoef(a, b)[0, 1]), 2) if a.std() > 0 and b.std() > 0 else None
 
 
-def main(match: str) -> None:
+def build(match: str) -> tuple[dict, pd.DataFrame, dict]:
     w = Path("data/work") / match
     cmp_ = pd.read_parquet(w / "compare.parquet")
     phys = pd.read_parquet(w / "physical.parquet")
@@ -116,7 +133,9 @@ def main(match: str) -> None:
                       "goals": [int(x.goals_official), int(x.goals_derived)], "assists": [int(x.assists_official), int(x.assists_derived)]})
 
     names = {p["id"]: p["name"] for p in a["players"]}
-    data = {"match": {"id": match, "home": home, "away": teams[1], "date": "2023-05-27", "competition": "Bundesliga 2022/23, matchday 34",
+    mi = match_meta(match)
+    data = {"match": {"id": match, "home": home, "away": teams[1], "date": mi["date"], "competition": mi["competition"],
+                      "short": {t: SHORT.get(t, t) for t in teams},
                       "score": [sum(1 for g in og if g["team"] == home), sum(1 for g in og if g["team"] == teams[1])]},
             "tiles": tiles, "fantasy": fantasy, "cards": cards, "networks": networks, "defence": defence,
             "goals": [{"scorer": names.get(g["player"]), "assist": names.get(g.get("assist")), "team": g["team"], "penalty": bool(g.get("penalty")),
@@ -126,16 +145,73 @@ def main(match: str) -> None:
             "moments": [{"scorer": m["scorer"], "assist": m["assist"], "penalty": any(g.get("penalty") and g["player"] == m["goal"]["player"] for g in og), "period": m["period"], "clock": m["clock"],
                          "team": m["goal"]["team"],
                          "frames": [{"t": f["t"], "ball": f["ball"], "players": f["players"],
-                                     "pc": [int(round(v * 99)) for v in f["pc"]]} for f in m["frames"]]}
+                                     "pc": [int(round(v * 99)) if v == v else None for v in f["pc"]]} for f in m["frames"]]}
                         for m in space["moments"]]}
-    out = Path("docs")
-    out.mkdir(exist_ok=True)
-    (out / "data.js").write_text("window.DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n",
-                                 encoding="utf-8")
-    print(json.dumps({"tiles": tiles, "fantasy": fantasy}, indent=1, default=str))
-    print(pd.DataFrame([{k: v for k, v in x.items() if k in ("stat", "official", "derived", "r")} for x in defence]).to_string(index=False))
-    print(f"docs/data.js {(out / 'data.js').stat().st_size // 1024} KB")
+    played = played.assign(match=match)
+    return data, played, em
+
+
+def pooled(rows: pd.DataFrame, ems: list[dict], datas: list[dict]) -> dict:
+    out = {"defence": []}
+    for st in DEF + ["passes", "shots"]:
+        tp = sum(e["stats"][st]["2.0"]["tp"] for e in ems)
+        pred = sum(e["stats"][st]["2.0"]["pred"] for e in ems)
+        ref = sum(e["stats"][st]["2.0"]["ref"] for e in ems)
+        out["defence"].append({"stat": st, "official": int(rows[f"{st}_official"].sum()), "derived": int(rows[f"{st}_derived"].sum()),
+                               "r": r(rows[f"{st}_official"], rows[f"{st}_derived"]),
+                               "precision": round(tp / pred, 3) if pred else None, "recall": round(tp / ref, 3) if ref else None})
+    cbi = lambda side: rows[[f"clearances_{side}", "blocks_{side}".format(side=side), f"interceptions_{side}"]].sum(axis=1)
+    fo, fd = rows["fp_total_official"].fillna(0), rows["fp_total_derived"].fillna(0)
+    t = lambda k, i: sum(d["tiles"][k][i] for d in datas)
+    out["tiles"] = {"matches": len(datas), "players": int(len(rows)),
+                    "goals": [t("goals", 0), t("goals", 1)], "scorers": [t("scorers", 0), t("scorers", 1)],
+                    "assists": [t("assists", 0), t("assists", 1)], "minutes": [t("minutes", 0), t("minutes", 1)],
+                    "passes_r": r(rows["passes_official"], rows["passes_derived"]), "cbi_r": r(cbi("official"), cbi("derived")),
+                    "vaep_r": r(rows["vaep_official"], rows["vaep_derived"])}
+    out["fantasy"] = {"exact": int((fo == fd).sum()), "n": int(len(rows)), "mae": round(float((fo - fd).abs().mean()), 2), "r": r(fo, fd),
+                      "defcon_official": int((rows["fp_defcon_official"] > 0).sum()),
+                      "defcon_derived": int((rows["fp_defcon_derived"] > 0).sum()),
+                      "without_defcon_exact": int(((fo - rows["fp_defcon_official"].fillna(0) - rows["fp_bonus_official"].fillna(0))
+                                                   == (fd - rows["fp_defcon_derived"].fillna(0) - rows["fp_bonus_derived"].fillna(0))).sum())}
+    T, F = out["tiles"], out["fantasy"]
+    dd = {x["stat"]: x for x in out["defence"]}
+    out["findings"] = [
+        f"<b>Goals, scorers and minutes carry over; assists don't.</b> Tracking finds {T['goals'][0]} of {T['goals'][1]} goals and the right scorer for "
+        f"{T['scorers'][0]}; {T['minutes'][0]} of {T['minutes'][1]} players' minutes are within 1. But only {T['assists'][0]} of {T['assists'][1]} assists: "
+        f"the rule credits only a teammate whose control comes straight before the scorer's. In 8 of the 9 misses an opponent's brief control run sits between "
+        f"the pass and the shot: a real deflection, or a defender passing close enough to the ball for tracking to read it as a touch.",
+        f"<b>Passes hold up across all seven matches</b> (per-player r {dd['passes']['r']:.2f}); the defensive counts don't: tackles {dd['tackles']['r']:.2f}, "
+        f"recoveries {dd['recoveries']['r']:.2f}, clearances {dd['clearances']['r']:.2f}, interceptions {dd['interceptions']['r']:.2f}. "
+        f"Interceptions are over-counted {dd['interceptions']['derived'] / dd['interceptions']['official']:.0f}× ({dd['interceptions']['derived']} against {dd['interceptions']['official']}).",
+        f"<b>Fantasy totals: {F['exact']} of {F['n']} exactly right</b> (mean gap {F['mae']} points, r {F['r']:.2f}). The defensive-contribution bonus drives it: "
+        f"{F['defcon_derived']} player-matches reach its threshold on derived counts against {F['defcon_official']} on official ones. Without that bonus and the bonus points, "
+        f"{F['without_defcon_exact']} of {F['n']} match. The rest differ on assists (10 player-matches), saves (6) and goals conceded (5, from the one missed goal).",
+        f"<b>VAEP partly carries over</b> (per-player r {T['vaep_r']:.2f} pooled; each match's model is trained on the other six). A single model's r moves with its random "
+        f"validation split, so each rating here is the mean of five models.",
+    ]
+    out["matches"] = [{"id": d["match"]["id"], "home": d["match"]["home"], "away": d["match"]["away"], "short": d["match"]["short"],
+                       "score": d["match"]["score"], "date": d["match"]["date"], "competition": d["match"]["competition"],
+                       "tiles": {k: v for k, v in d["tiles"].items() if k != "offsets"}, "fantasy": d["fantasy"]} for d in datas]
+    return out
+
+
+def main(matches: list[str]) -> None:
+    out = Path("docs/data")
+    out.mkdir(parents=True, exist_ok=True)
+    datas, rows, ems = [], [], []
+    for m in matches:
+        data, played, em = build(m)
+        (out / f"{m}.js").write_text("window.MATCHES = window.MATCHES || {}; window.MATCHES[" + json.dumps(m) + "] = "
+                                     + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+        datas.append(data); rows.append(played); ems.append(em)
+        print(m, json.dumps({"tiles": data["tiles"], "fantasy": data["fantasy"]}, default=str, ensure_ascii=False))
+    P = pooled(pd.concat(rows, ignore_index=True), ems, datas)
+    (out / "index.js").write_text("window.INDEX = " + json.dumps(P, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+    print(json.dumps({"tiles": P["tiles"], "fantasy": P["fantasy"]}, indent=1, default=str))
+    print(pd.DataFrame(P["defence"]).to_string(index=False))
+    print({p.name: p.stat().st_size // 1024 for p in out.glob("*.js")})
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "J03WMX")
+    ms = sys.argv[1:] or [m for m in ALL if (Path("data/work") / m / "space.json").exists()]
+    main(ms)

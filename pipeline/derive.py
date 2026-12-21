@@ -46,24 +46,6 @@ def player_teams(match: str) -> dict:
     return {p.attrib["PersonId"]: names[t.attrib["TeamId"]] for t in root.iter("Team") for p in t.iter("Player")}
 
 
-def attack_from_events(match: str, off: dict) -> dict:
-    """(team, period) -> +1 if attacking towards +x, from where each team's goal kicks
-    and clearances are taken (near its own goal). For matches without tracking here."""
-    names = team_names(match)
-    pt = player_teams(match)
-    evs, clock = O.raw_events(match)
-    xs: dict = {}
-    for e in evs:
-        for ch in e:
-            if ch.tag in ("GoalKick",) or (ch.tag == "OtherBallAction" and ch.attrib.get("DefensiveClearance") == "true"):
-                team = names.get(ch.attrib.get("Team")) or pt.get(ch.attrib.get("Player"))
-                period, _ = O._when(e, clock)
-                x, _y = O._xy(e)
-                if team and np.isfinite(x):
-                    xs.setdefault((team, period), []).append(x)
-    return {k: float(-np.sign(np.median(v))) for k, v in xs.items()}
-
-
 def sync_offsets(official: pd.DataFrame, tr: pd.DataFrame) -> dict:
     """Per period: median gap between each official pass and the nearest tracking
     release by the same player (tracking minus events)."""
@@ -95,7 +77,7 @@ def event_match(pred: pd.DataFrame, ref: pd.DataFrame, typ: str, tol: float) -> 
             "precision": round(tp / len(p), 3) if len(p) else None, "recall": round(tp / len(r), 3) if len(r) else None}
 
 
-def on_pitch_official(players, subs, lengths, period, t) -> set:
+def on_pitch_official(players, subs, lengths, period, t, cards=None) -> set:
     off = {1: 0.0, 2: lengths.get(1, 0.0)}
     now = off[period] + t
     on = {p["id"]: 0.0 for p in players if p["starter"]}
@@ -103,6 +85,8 @@ def on_pitch_official(players, subs, lengths, period, t) -> set:
     for r in subs.itertuples():
         on[r.on] = off[r.period] + r.t
         gone[r.off] = off[r.period] + r.t
+    for r in O.sent_off(cards):
+        gone[r["player"]] = min(gone.get(r["player"], 1e9), off[r["period"]] + r["t"])
     return {p for p, s in on.items() if s <= now < gone.get(p, 1e9)}
 
 
@@ -159,7 +143,7 @@ def main(match: str) -> None:
 
     # per-player counts, minutes, fantasy points
     team_of = {p["id"]: p["team"] for p in players}
-    omins = O.minutes(players, off_["subs"], off_["lengths"])
+    omins = O.minutes(players, off_["subs"], off_["lengths"], off_["cards"])
     dmins = d["minutes"]
     ids = sorted(set(omins) | {p for p, m in dmins.items() if m > 0})
     ocount = ostats.groupby(["player", "type"]).size().to_dict()
@@ -169,7 +153,7 @@ def main(match: str) -> None:
         dcount[(k, "saves")] = v
     osaves = ostats[ostats["type"] == "saves"][["player"]]
     cards = off_["cards"]
-    on_o = [on_pitch_official(players, off_["subs"], off_["lengths"], g["period"], g["t"]) for g in og.to_dict("records")]
+    on_o = [on_pitch_official(players, off_["subs"], off_["lengths"], g["period"], g["t"], off_["cards"]) for g in og.to_dict("records")]
     on_d = [{p for i, p in enumerate(a["pids"]) if np.isfinite(a["X"][g.frame_i, i])} for g in dg.itertuples()]
     ol = lines(ids, pos, omins, ocount, og, osaves, cards, on_o, team_of)
     dl = lines(ids, pos, dmins, dcount, dg, dsaves, cards, on_d, team_of)      # cards: official on both sides
@@ -193,23 +177,18 @@ def main(match: str) -> None:
     cmp_ = pd.DataFrame(rows)
     cmp_.to_parquet(out / "compare.parquet")
 
-    # SPADL: derived for this match, official for every match (VAEP training)
+    # SPADL: derived and official for this match. The official one is also VAEP's
+    # training data for the other matches; every match has tracking here, so each
+    # writes only its own (attack direction from tracking, event clock synced).
     D.spadl(d, GAME_ID[match]).to_parquet(out / "spadl_derived.parquet")
     sp_dir = Path("data/work/spadl")
     sp_dir.mkdir(parents=True, exist_ok=True)
-    for m in ALL_MATCHES:
-        if not glob.glob(f"data/raw/*events_raw*{m}.xml"):
-            continue
-        om = O.parse(m)
-        sp = om["spadl"].copy()
-        ptm = player_teams(m)
-        sp["team"] = sp["player"].map(ptm)
-        att = d["attack"] if m == match else attack_from_events(m, off_)
-        att = {(str(k[0]), int(k[1])): v for k, v in att.items()}
-        osp = D.official_spadl(sp, att, {}, GAME_ID[m], offsets if m == match else None)
-        osp.to_parquet(sp_dir / f"{m}_official.parquet")
-        if m == match:
-            osp.to_parquet(out / "spadl_official.parquet")
+    sp = off_["spadl"].copy()
+    sp["team"] = sp["player"].map(pt)
+    att = {(str(k[0]), int(k[1])): v for k, v in d["attack"].items()}
+    osp = D.official_spadl(sp, att, {}, GAME_ID[match], offsets)
+    osp.to_parquet(out / "spadl_official.parquet")
+    osp.to_parquet(sp_dir / f"{match}_official.parquet")
     print(json.dumps({"offsets": offsets, "goals_official": len(og), "goals_derived": len(dg),
                       "players": len(cmp_)}, indent=1))
     show = cmp_[["name", "pos", "mins_official", "mins_derived", "fp_total_official", "fp_total_derived"]]

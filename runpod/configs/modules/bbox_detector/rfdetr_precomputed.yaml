@@ -1,0 +1,4 @@
+_target_: rfdetr_precomputed.PrecomputedDetections
+batch_size: 8
+min_confidence: 0.3
+path: /workspace/output/rfdetr.parquet
