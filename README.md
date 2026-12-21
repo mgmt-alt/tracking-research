@@ -1,80 +1,118 @@
-# Tracking data alone
+# Tracking sees three times the possession changes
 
-Personal, non-commercial research. How much of a football match's event data, and of the fantasy points built on it, can be rebuilt from player and ball positions alone? Part 1 answers that on the seven matches of the DFL's open tracking data. Part 2 (set up, not yet run) will try the same on broadcast video.
+Personal, non-commercial research. How much of a football match's event data, and of the fantasy points built on it, can be rebuilt from player and ball positions alone? Part 1 answers that on the seven matches of the DFL's open tracking data. Part 2 (approved, not yet run) will try the same on broadcast video.
 
-The results are on a static page: open `docs/index.html` (it reads `docs/data.js`, so it works from disk).
+The results are on a static page: open `docs/index.html`. It reads `docs/data/`, so it works from disk, and `docs/index.html#J03WR9` opens a match directly.
 
 ## Part 1: seven matches, tracking against official events
 
 **Matches:** all seven in the Sportec Open DFL dataset: two Bundesliga matches from matchday 34 of 2022/23 (Köln 1–2 Bayern, Bochum 3–0 Leverkusen) and five 2. Bundesliga home matches of Fortuna Düsseldorf. That makes 218 player-matches.
 - **Tracking:** 25 Hz, used at 12.5 Hz.
-- **Reference:** the official DFL event data. It's never used to derive anything.
-- **Page:** each match has its own view, and `docs/index.html#J03WR9` opens a match directly.
+- **Reference:** the official DFL event data. It's never used to derive an event, only to learn and test the rules.
 
-### Findings
+### The finding: tracking sees over three times the possession changes the DFL logs
 
-1. **Goals, scorers and minutes come back almost exactly.**
-   - **Goals:** 18 of 19 found, all 18 with the right scorer.
-   - **Minutes:** all 218 player-matches are within 1 minute.
-   - **How a goal is recognised:** play restarts with a kick-off after a dead ball whose last live position was in a goal mouth. DFL's ball position freezes a few centimetres short of the line when play stops, so the line itself can't be the test.
-   - **The miss** is a penalty in stoppage time (Düsseldorf 1–2 Kaiserslautern), after which the match ended without a kick-off. Tracking alone can't see a goal with no restart. It also can't tell a goal ruled out after the restart from a real one.
-2. **Assists don't: 6 of 15.**
-   - **Why:** the rule credits only a teammate whose control comes straight before the scorer's. In 8 of the 9 misses, an opponent's brief control run sits between the pass and the shot. That's either a real deflection or a defender passing close enough to the ball to read as a touch.
-   - **Possible fix:** ignoring very short opponent runs might recover them, but that would be tuned on these same 15 goals, so it isn't done here.
-3. **Passes work across all seven matches; defensive stats don't.** Official against derived totals:
+Over the seven matches, tracking sees **4,535 changes of possession**: the ball moving from near one player to near an opponent, shots excluded. The DFL logs **1,353 tackles, interceptions and recoveries**, 3.4 times fewer. Only **14%** of the changes tracking sees have a DFL defensive event by the same player within 2 s.
 
-   | Match | Tackles | Interceptions | Recoveries | Clearances | Blocks | Passes | Shots | Def. bonus reached |
-   |---|---|---|---|---|---|---|---|---|
-   | Köln 1–2 Bayern | 100 · 166 | 18 · 7 | 118 · 543 | 38 · 40 | 3 · 11 | 984 · 1,195 | 21 · 22 | 8 · 14 |
-   | Bochum 3–0 Leverkusen | 72 · 181 | 10 · 5 | 129 · 528 | 34 · 46 | 6 · 13 | 728 · 909 | 21 · 33 | 6 · 15 |
-   | Düsseldorf 4–0 Regensburg | 53 · 145 | 39 · 5 | 79 · 425 | 20 · 42 | 6 · 14 | 764 · 901 | 27 · 33 | 3 · 11 |
-   | Düsseldorf 3–1 Rostock | 61 · 151 | 18 · 6 | 122 · 493 | 16 · 49 | 3 · 13 | 867 · 1,004 | 22 · 27 | 1 · 14 |
-   | Düsseldorf 0–1 Nürnberg | 76 · 146 | 4 · 5 | 101 · 488 | 15 · 38 | 8 · 17 | 891 · 1,065 | 26 · 30 | 3 · 10 |
-   | Düsseldorf 1–0 St. Pauli | 77 · 165 | 21 · 8 | 104 · 470 | 12 · 50 | 6 · 23 | 925 · 1,042 | 27 · 41 | 4 · 13 |
-   | Düsseldorf 1–2 Kaiserslautern | 46 · 131 | 36 · 8 | 69 · 404 | 24 · 32 | 5 · 14 | 903 · 1,024 | 27 · 31 | 2 · 11 |
-   | **All** | **485 · 1,085** | **146 · 44** | **722 · 3,351** | **159 · 297** | **37 · 105** | **6,062 · 7,140** | **171 · 217** | **27 · 88** |
+| Match | Changes in tracking | with a DFL tackle | interception | recovery | no DFL event | DFL events logged |
+|---|---|---|---|---|---|---|
+| Köln 1–2 Bayern | 725 | 31 | 15 | 58 | 621 | 236 |
+| Bochum 3–0 Leverkusen | 723 | 42 | 6 | 71 | 604 | 211 |
+| Düsseldorf 4–0 Regensburg | 583 | 18 | 14 | 35 | 516 | 171 |
+| Düsseldorf 3–1 Rostock | 656 | 21 | 8 | 60 | 567 | 201 |
+| Düsseldorf 0–1 Nürnberg | 642 | 35 | 1 | 56 | 550 | 181 |
+| Düsseldorf 1–0 St. Pauli | 654 | 34 | 7 | 44 | 569 | 202 |
+| Düsseldorf 1–2 Kaiserslautern | 552 | 22 | 14 | 27 | 489 | 151 |
+| **All** | **4,535** | **203** | **65** | **351** | **3,916** | **1,353** |
 
-   Each cell is official · derived. The last column counts players reaching the defensive-contribution threshold.
+**Defensive stats need judgement that positions can't supply.**
+- **What the DFL's operators log:** a tackle only when the defender wins a ground duel against the player on the ball, an interception only when a pass is read and cut out, a recovery when a loose ball is won.
+- **What tracking mostly sees** is none of these: a brief touch, a ball passing close to a defender, a contested bounce.
+- **Real DFL events are often missed too.** Only 22% of DFL tackles and 6% of its interceptions are found within 2 s.
+- **Learning the definitions doesn't close the gap.** The tackle and interception rules were learned from the DFL's own labels, which made the counts realistic. Agreement on which player and when barely moved.
 
-   | Stat | Per-player r | Precision ±2 s | Recall ±2 s |
-   |---|---|---|---|
-   | Passes | 0.96 | 62% | 73% |
-   | Tackles | 0.56 | 14% | 31% |
-   | Recoveries | 0.48 | 8% | 38% |
-   | Clearances | 0.22 | 9% | 16% |
-   | Interceptions | 0.22 | 18% | 6% |
-   | Blocks | 0.20 | 9% | 24% |
-   | Shots | 0.33 | 23% | 29% |
+### What works: goals, minutes and passes
 
-   - **Interceptions now follow DFL's definition** (`dfl_interception` in `src/trk/rules.py`).
-     - **The first rule** called any fast opponent ball an interception: 1,909 derived against 146 official, r 0.09.
-     - **No definition to copy:** DFL's definitions catalogue isn't public. So the rule was learned from DFL's own labels, comparing the 65 tracked gains DFL logs as `InterceptedBall` with the other 4,470.
-     - **The new rule:** a low pass (peak height ≤ 1 m) of 12 m or more, in flight 0.8 s or more, won with one of the passer's teammates, the intended receiver, within 6 m.
-     - **Any other ball won from an opponent is a recovery.** That's why derived recoveries rose to 3,351.
-     - **Choosing the thresholds:** they were chosen leave-one-match-out, and the same ones won in five of seven folds. Out of match, the rule finds 59 interceptions, of which 12 match an official one.
-     - **Result:** 44 against 146, r 0.22. The count is now realistic, but individual events rarely agree, and only 45% of DFL's interceptions correspond to any gain the tracking sees.
-   - **Most possession changes in tracking aren't DFL events.** Tracking sees more than three times as many as the DFL logs tackles, interceptions and recoveries; most are brief touches or near-touches. That, not one definition, is why defensive counts don't transfer.
-4. **Fantasy points: 123 of 218 totals match exactly** (r 0.85, mean gap 0.95 points), up from 73 before the interception fix.
-   - **The defensive-contribution bonus still drives the gap.** 88 player-matches reach its threshold on derived counts against 27 on official ones, down from 158. Tackles, over-counted 2.2×, are now the main cause.
-   - **With that bonus and the bonus points taken out, 195 of 218 match.** The rest differ on assists (10 player-matches), saves (6) and goals conceded (5, all from the missed penalty).
-   - **A tracking-only fantasy score stands or falls on the defensive rule.**
-5. **VAEP partly carries over: per-player r 0.41 pooled,** ranging from 0.20 (Köln–Bayern) to 0.69 (Düsseldorf–Rostock).
-   - **Training:** each match's model is trained on the official events of the other six (socceraction, xgboost).
-   - **A single model is unstable.** socceraction picks its early-stopping validation split at random, and the pooled r moved between 0.32 and 0.45 across five seeds. So each rating is the mean of five models (seeds 0–4).
-   - **The one-match version reported r 0.02 for Köln–Bayern.** That came from one unlucky split together with the next item.
-   - **VAEP is only as portable as the event definitions it was trained on.** The derived actions now use the DFL interception rule too, so they're valued the way the DFL defines them.
-6. **Team view** (Köln–Bayern, as before):
-   - **Pitch control:** Köln held 48% of the pitch in the first half and 52% in the second.
-   - **Pressing:** Bayern pressed harder in the first half. Köln pressed harder through most of the second, peaking in stoppage time after Musiala's goal.
-   - **Other matches:** the page has the same views for every match.
+| | Result |
+|---|---|
+| Goals found from tracking | 18 of 19 |
+| Scorers right | 18 of 19 |
+| Players' minutes within 1 | 218 of 218 |
+| Passes, per-player r | 0.95 (78% of official passes found within 2 s) |
 
-On this evidence, tracking data supports goals, scorers, minutes and passing stats. It doesn't support assists without better touch detection. Nor does it support defensive counts that match an operator's definitions; those need a model trained on that operator's labels.
+These events are defined by the ball and the clock:
+- **Goal:** a dead ball in a goal mouth followed by a kick-off. DFL's ball position freezes a few centimetres short of the line, so the line itself can't be the test.
+- **Minutes:** presence on the pitch.
+- **Pass:** the ball moving between teammates.
+
+**Limits:**
+- **The missed goal** is a stoppage-time penalty in Düsseldorf 1–2 Kaiserslautern, after which the match ended without a kick-off. Tracking also can't tell a goal ruled out after the restart from a real one.
+- **Assists are weaker: 6 of 15.** In 8 of the 9 misses, an opponent's brief control run sits between the pass and the shot. That's either a deflection or a defender passing close enough to the ball to read as a touch.
+
+### What doesn't, and why: defensive stats
+
+Each cell is official · derived:
+
+| Match | Tackles | Interceptions | Recoveries | Clearances | Blocks |
+|---|---|---|---|---|---|
+| Köln 1–2 Bayern | 100 · 70 | 18 · 7 | 118 · 639 | 38 · 40 | 3 · 11 |
+| Bochum 3–0 Leverkusen | 72 · 79 | 10 · 5 | 129 · 630 | 34 · 46 | 6 · 13 |
+| Düsseldorf 4–0 Regensburg | 53 · 71 | 39 · 5 | 79 · 499 | 20 · 42 | 6 · 14 |
+| Düsseldorf 3–1 Rostock | 61 · 59 | 18 · 6 | 122 · 585 | 16 · 49 | 3 · 13 |
+| Düsseldorf 0–1 Nürnberg | 76 · 66 | 4 · 5 | 101 · 568 | 15 · 38 | 8 · 17 |
+| Düsseldorf 1–0 St. Pauli | 77 · 65 | 21 · 8 | 104 · 570 | 12 · 50 | 6 · 23 |
+| Düsseldorf 1–2 Kaiserslautern | 46 · 53 | 36 · 8 | 69 · 482 | 24 · 32 | 5 · 14 |
+| **All** | **485 · 463** | **146 · 44** | **722 · 3,973** | **159 · 297** | **37 · 105** |
+
+| Stat | Per-player r | Precision ±2 s | Recall ±2 s |
+|---|---|---|---|
+| Tackles | 0.57 | 23% | 22% |
+| Recoveries | 0.47 | 8% | 41% |
+| Clearances | 0.22 | 9% | 16% |
+| Interceptions | 0.22 | 18% | 6% |
+| Blocks | 0.20 | 9% | 24% |
+| *Passes, for comparison* | *0.95* | *62%* | *78%* |
+
+**Tackles and interceptions were learned from DFL's labels, then frozen.** The DFL's definitions catalogue isn't public. So each tracked possession change was labelled with the gaining player's DFL event within 2 s (`analysis/gains.py`). Thresholds were then searched leave-one-match-out, scoring each match with thresholds chosen on the other six, and the thresholds chosen on all seven were kept.
+- **Tackles** (`dfl_tackle`):
+  - **Rule:** the loser had the ball 0.4 s or more, the winner took it within 1.0 s, the two were within 3.5 m, and the ball moved at 8 m/s or less.
+  - **Stability:** the speed limit held in every fold; the gap, distance and loser's control run varied between folds.
+  - **Out of match:** 413 derived, 89 matching an official tackle. The first rule gave 1,085 derived with 157 matching.
+- **Interceptions** (`dfl_interception`):
+  - **Rule:** a low pass (peak height ≤ 1 m) of 12 m or more, in flight 0.8 s or more, won with one of the passer's teammates (the intended receiver) within 6 m.
+  - **Stability:** the same thresholds in five of seven folds.
+  - **Out of match:** 59 derived, 12 matching. The first rule gave 1,909 derived against 146 official.
+- **Recoveries:** every other ball won from an opponent counts as one, which is why they're over-counted 5.5×. Recoveries don't count towards the defensive bonus.
+- **Clearances and blocks** were not re-learned. They depend on who actually touched the ball in a crowded box, which the nearest player often isn't.
+- **The rules are frozen as of 2026-12-21.** They were learned on the same seven matches they're reported on, and no further tuning will be done. The leave-one-match-out figures above are the honest estimates.
+
+### Fantasy accuracy: the summary
+
+| | Result |
+|---|---|
+| Fantasy totals exactly right | 159 of 218 (mean gap 0.61 points, r 0.88) |
+| Exactly right without the defensive and bonus points | 195 of 218 |
+| Defensive bonus reached, official · derived | 27 · 27 |
+| ...by the same player | 12 |
+
+- **Points are FPL-style,** computed twice: from the official events and from tracking. Cards can't be seen in tracking, so both sides use the official cards.
+- **What works carries the score.** With the defensive-contribution bonus and the bonus points left out, 195 of 218 totals match. The rest differ on assists (10 player-matches), saves (6) and goals conceded (5, all from the missed penalty).
+- **What doesn't decides the rest.** With the learned rules, the defensive threshold is reached as often on derived counts as on official ones, but mostly by different players: 12 of 27 are the same. The counts were tuned to agree; the judgement of who defended wasn't recovered.
+- **Before the learned rules,** 158 player-matches reached the threshold on derived counts and 73 totals were exact.
+- **A tracking-only fantasy score** is as good as its goals and minutes, and no better than its defensive counts.
+
+### Other outputs
+
+- **VAEP:** per-player r 0.40 pooled, from 0.08 (Köln–Bayern) to 0.69 (Bochum–Leverkusen).
+  - **Training:** each match's model is trained on the official events of the other six.
+  - **Seeds:** a single model's r moved between 0.32 and 0.45 with the random seed for its validation split, so each rating is the mean of five models.
+- **Physical metrics, pitch control and pressing:** these are on each match's page. For example, in Köln–Bayern Köln held 48% of the pitch in the first half and 52% in the second. Bayern pressed harder in the first half, Köln through most of the second.
 
 **Fixes made while extending to seven matches.** These were found because the seven matches disagreed in ways one match didn't show:
 - **Kick-off radius:** the goal rule's kick-off radius went from 3 m to 4 m. Düsseldorf–St. Pauli's only goal was followed by a restart 3.0 m from the spot. The wider radius adds no false goals in any match.
 - **Defended goal:** each team's defended goal is now the side of its deepest regular player (the goalkeeper), not the team's mean position. Düsseldorf camped in Kaiserslautern's half for the whole match, so both teams had been given the same goal, and Karbownik's goal was read as an own goal.
 - **Official minutes:** these now stop at a red card (Adli, Fazliji). Half-time substitutions, which the DFL logs in the interval, now count from the start of the second half instead of about 61'. In every case the tracking minutes had been right.
-- **Interceptions:** now DFL's definition, as described above.
+- **Tackles and interceptions:** learned from the DFL's labels, as above. The derived SPADL actions that feed VAEP use the same tests.
 - **VAEP training files:** these were being rewritten by each match's run with a cruder attack direction, so results depended on run order. Each match now writes only its own.
 
 ### Method
@@ -96,7 +134,7 @@ On this evidence, tracking data supports goals, scorers, minutes and passing sta
 
 **Caveats:**
 - **Seven matches, five of them Düsseldorf home games,** so per-player correlations are still noisy, and one team's style weighs heavily.
-- **Tuning on test data:** the rule fixes above, including the interception rule, were made after seeing these matches. They are reported, not hidden, but they were not tested on held-out data.
+- **Tuning on test data:** the rule fixes above, including the learned tackle and interception rules, were made after seeing these matches. The rules are now frozen; the leave-one-match-out figures are the honest estimate of how the learned rules would do on a new match.
 - **VAEP's training data is small:** about 6,100–6,400 actions from six matches per model.
 
 ### Running it
@@ -106,6 +144,7 @@ uv venv --python 3.11 .venv && uv pip install --python .venv/Scripts/python.exe 
 uv venv --python 3.11 .venv-vaep && uv pip install --python .venv-vaep/Scripts/python.exe -r requirements-vaep.txt
 # put the DFL matchinformation and events_raw XML for all 7 matches in data/raw/
 bash pipeline/run_all.sh        # per match: download positions from the PySport mirror, load, derive, VAEP, physical, space
+python analysis/gains.py        # label each tracked possession change with the DFL event (the headline figure)
 python pipeline/site.py         # page data for every finished match
 ```
 

@@ -162,7 +162,7 @@ def spadl(d: dict, game_id: int) -> pd.DataFrame:
         if own_third and r.v > 8 and r.dx_away > 10:
             add(r.te, h, r.pa, r.ta, s, e, "clearance", "success")
             continue
-        if r.gap <= 1.0 and r.run_a >= 0.24 and r.d_ab_te <= 2.5:
+        if rules.dfl_tackle(r):
             add(r.ts, h, r.pb, r.tb, e, e, "tackle", "success")
         else:
             # a failed pass; the gain is an interception only by DFL's definition (rules.py),

@@ -171,26 +171,26 @@ def pooled(rows: pd.DataFrame, ems: list[dict], datas: list[dict]) -> dict:
     out["fantasy"] = {"exact": int((fo == fd).sum()), "n": int(len(rows)), "mae": round(float((fo - fd).abs().mean()), 2), "r": r(fo, fd),
                       "defcon_official": int((rows["fp_defcon_official"] > 0).sum()),
                       "defcon_derived": int((rows["fp_defcon_derived"] > 0).sum()),
+                      "defcon_both": int(((rows["fp_defcon_official"] > 0) & (rows["fp_defcon_derived"] > 0)).sum()),
                       "without_defcon_exact": int(((fo - rows["fp_defcon_official"].fillna(0) - rows["fp_bonus_official"].fillna(0))
                                                    == (fd - rows["fp_defcon_derived"].fillna(0) - rows["fp_bonus_derived"].fillna(0))).sum())}
-    T, F = out["tiles"], out["fantasy"]
-    dd = {x["stat"]: x for x in out["defence"]}
-    out["findings"] = [
-        f"<b>Goals, scorers and minutes carry over; assists don't.</b> Tracking finds {T['goals'][0]} of {T['goals'][1]} goals and the right scorer for "
-        f"{T['scorers'][0]}; {T['minutes'][0]} of {T['minutes'][1]} players' minutes are within 1. But only {T['assists'][0]} of {T['assists'][1]} assists: "
-        f"the rule credits only a teammate whose control comes straight before the scorer's. In 8 of the 9 misses an opponent's brief control run sits between "
-        f"the pass and the shot: a real deflection, or a defender passing close enough to the ball for tracking to read it as a touch.",
-        f"<b>Passes hold up across all seven matches</b> (per-player r {dd['passes']['r']:.2f}); the defensive counts don't: tackles {dd['tackles']['r']:.2f}, "
-        f"recoveries {dd['recoveries']['r']:.2f}, clearances {dd['clearances']['r']:.2f}, interceptions {dd['interceptions']['r']:.2f}. "
-        f"Interceptions follow DFL's definition, learned from its labels (a low pass cut out near the intended receiver): {dd['interceptions']['derived']} derived "
-        f"against {dd['interceptions']['official']} official, down from 1,909 under the first rule, but only {dd['interceptions']['precision']:.0%} of them match an official one in time and player.",
-        f"<b>Fantasy totals: {F['exact']} of {F['n']} exactly right</b> (mean gap {F['mae']} points, r {F['r']:.2f}). The defensive-contribution bonus drives it: "
-        f"{F['defcon_derived']} player-matches reach its threshold on derived counts against {F['defcon_official']} on official ones (158 before the interception fix); "
-        f"tackles, over-counted {dd['tackles']['derived'] / dd['tackles']['official']:.1f}×, now drive it. Without that bonus and the bonus points, "
-        f"{F['without_defcon_exact']} of {F['n']} match. The rest differ on assists (10 player-matches), saves (6) and goals conceded (5, from the one missed goal).",
-        f"<b>VAEP partly carries over</b> (per-player r {T['vaep_r']:.2f} pooled; each match's model is trained on the other six). A single model's r moves with its random "
-        f"validation split, so each rating here is the mean of five models.",
-    ]
+    # the headline: possession changes tracking sees against DFL's defensive gain events
+    # (analysis/gains.py labels each tracked gain with the gaining player's DFL event within 2 s)
+    g = pd.read_parquet("data/work/gains.parquet")
+    gap = []
+    for d in datas:
+        m = d["match"]["id"]
+        gm = g[g["match"] == m]
+        lab = gm["official"].value_counts()
+        st = pd.read_parquet(f"data/work/{m}/official_stats.parquet")
+        dfl = {k: int((st["type"] == k).sum()) for k in ("tackles", "interceptions", "recoveries")}
+        gap.append({"id": m, "tracked": int(len(gm)), "dfl_events": sum(dfl.values()), "dfl": dfl,
+                    "split": {k: int(lab.get(k, 0)) for k in ("tackles", "interceptions", "recoveries", "none")}})
+    tot = {"tracked": sum(x["tracked"] for x in gap), "dfl_events": sum(x["dfl_events"] for x in gap),
+           "split": {k: sum(x["split"][k] for x in gap) for k in ("tackles", "interceptions", "recoveries", "none")}}
+    tot["ratio"] = round(tot["tracked"] / tot["dfl_events"], 2)
+    tot["with_event_share"] = round(1 - tot["split"]["none"] / tot["tracked"], 3)
+    out["gap"] = {"matches": gap, "total": tot}
     out["matches"] = [{"id": d["match"]["id"], "home": d["match"]["home"], "away": d["match"]["away"], "short": d["match"]["short"],
                        "score": d["match"]["score"], "date": d["match"]["date"], "competition": d["match"]["competition"],
                        "tiles": {k: v for k, v in d["tiles"].items() if k != "offsets"}, "fantasy": d["fantasy"]} for d in datas]

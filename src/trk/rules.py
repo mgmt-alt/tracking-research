@@ -144,6 +144,19 @@ def transitions(t, pids, X, Y, ball, alive, period, team, sd: float = 0.0, hz: f
     return pd.DataFrame(rows)
 
 
+# FROZEN 2026-12-21. The "dfl" rules below are final for this project: no further
+# tuning. Both thresholds sets were learned from DFL's labels on the same seven
+# matches they are evaluated on (leave-one-match-out results in the README).
+
+
+def dfl_tackle(r) -> bool:
+    """DFL's tackle won (ground duel won by the player without the ball, not a foul),
+    learned from its labels on the seven open matches (analysis/tackle_rule.py):
+    the loser had the ball 0.4 s or more, the winner takes it within 1.0 s, the two
+    were within 3.5 m, and the ball moved at 8 m/s or less (contested, not passed)."""
+    return r.gap <= 1.0 and r.run_a >= 0.4 and r.d_ab_te <= 3.5 and r.v <= 8
+
+
 def dfl_interception(r) -> bool:
     """DFL's InterceptedBall, learned from its labels on the seven open matches
     (analysis/interception_rule.py; thresholds stable leave-one-match-out): a low pass
@@ -188,9 +201,10 @@ def rules(tr: pd.DataFrame, version: str = "v2", sd: float = 0.0, hz: float = 12
                 if r.gap > 1.5:
                     out.append({**gain, "type": "recoveries"})
                 continue
-            if r.gap <= 1.0 and r.run_a >= 0.24 and r.d_ab_te <= 2.5 + 1.5 * sd / np.sqrt(hz):
-                out.append({**gain, "type": "tackles"})
-            elif version == "dfl":
+            if version == "dfl":
+                if dfl_tackle(r):
+                    out.append({**gain, "type": "tackles"})
+                    continue
                 # DFL's InterceptedBall, learned from its labels on the seven open matches
                 # (analysis/interception_rule.py, thresholds stable leave-one-match-out):
                 # a low pass of 12 m or more, in flight 0.8 s or more, won with one of the
@@ -202,6 +216,8 @@ def rules(tr: pd.DataFrame, version: str = "v2", sd: float = 0.0, hz: float = 12
                     out.append({**gain, "type": "interceptions"})
                 else:
                     out.append({**gain, "type": "recoveries"})
+            elif r.gap <= 1.0 and r.run_a >= 0.24 and r.d_ab_te <= 2.5 + 1.5 * sd / np.sqrt(hz):
+                out.append({**gain, "type": "tackles"})
             elif r.v > 6 and r.run_a >= 0.16:
                 out.append({**rel, "type": "passes"})
                 out.append({**gain, "type": "interceptions"})

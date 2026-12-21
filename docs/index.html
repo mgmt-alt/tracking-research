@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tracking data alone: seven Bundesliga matches</title>
+<title>Tracking sees three times the possession changes: seven DFL matches</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Doto:wght@600;800&display=swap" rel="stylesheet">
@@ -77,18 +77,33 @@ a { color: var(--plasma-3); }
 <div id="tip"></div>
 <main>
   <div class="kicker">Personal research · non-commercial · DFL open data</div>
-  <h1 id="title">Tracking data alone</h1>
+  <h1 id="title">Tracking sees three times the possession changes</h1>
   <p id="all-lede"></p>
-  <div class="grid tiles" id="all-tiles"></div>
-
-  <h2>Seven matches</h2>
-  <div class="grid" style="margin-top:14px">
-    <div class="panel"><h3>Per match</h3><div style="overflow-x:auto"><table id="match-table"></table></div>
-      <p class="mute" style="font-size:.8rem">Goals, scorers and assists found from tracking out of the official count; minutes within 1 out of players who played; r is per-player correlation, derived against official. Pick a row to open that match below.</p></div>
-    <div class="panel"><h3>Defensive stats, all matches pooled</h3><table id="all-def"></table>
-      <p class="mute" style="font-size:.8rem">r over every player-match. Precision and recall: the same player's event within 2 s of the official one, summed over matches.</p></div>
+  <div class="grid tiles" id="gap-tiles"></div>
+  <div class="panel" style="margin-top:14px">
+    <h3>Possession changes tracking sees, per match, by what the DFL logged</h3>
+    <div class="legend" id="gap-legend"></div>
+    <div id="gap-chart"></div>
+    <details><summary>Table</summary><div id="gap-table"></div></details>
   </div>
-  <ul id="all-findings"></ul>
+  <div id="gap-why"></div>
+
+  <h2>What works</h2>
+  <div class="grid tiles" id="works-tiles"></div>
+  <div id="works-text"></div>
+
+  <h2>What doesn't, and why</h2>
+  <div class="panel"><table id="all-def"></table>
+    <p class="mute" style="font-size:.8rem">All seven matches. r over every player-match. Precision and recall: the same player's event within 2 s of the official one.</p></div>
+  <ul id="doesnt-text"></ul>
+
+  <h2>Fantasy accuracy: the summary</h2>
+  <div class="grid tiles" id="fp-tiles"></div>
+  <div id="fp-text"></div>
+
+  <h2>Per match</h2>
+  <div class="panel"><div style="overflow-x:auto"><table id="match-table"></table></div>
+    <p class="mute" style="font-size:.8rem">Goals, scorers and assists found from tracking out of the official count; minutes within 1 out of players who played; r is per-player correlation, derived against official. Pick a row to open that match below.</p></div>
 
   <h2>One match in detail</h2>
   <div class="seg" id="match-seg"></div>
@@ -390,7 +405,7 @@ $("def-scatter").innerHTML = "";
 const ratio = k => (byStat[k].derived / Math.max(1, byStat[k].official)).toFixed(1);
 $("def-findings").innerHTML = [
   `<b>Interceptions</b> follow DFL's definition, learned from its labels: a low pass of 12 m or more, cut out with the intended receiver within 6 m. ${byStat.interceptions.derived} derived against ${byStat.interceptions.official} official (r ${fmt(byStat.interceptions.r, 2)}). Other balls won from an opponent count as recoveries.`,
-  `<b>Tackles:</b> ${byStat.tackles.derived} derived against ${byStat.tackles.official} official (r ${fmt(byStat.tackles.r, 2)}). Any contested change of control within 2.5 m reads as a tackle.`,
+  `<b>Tackles:</b> ${byStat.tackles.derived} derived against ${byStat.tackles.official} official (r ${fmt(byStat.tackles.r, 2)}). The rule, learned from the DFL's labels: the loser had the ball 0.4 s or more, the winner took it within 1 s from within 3.5 m, and the ball moved slowly.`,
   `<b>Clearances:</b> ${byStat.clearances.derived} derived against ${byStat.clearances.official} official (r ${fmt(byStat.clearances.r, 2)}). In a crowded box the nearest player to the ball is often not the one who kicked it.`,
   byStat.blocks.official < 10 ? `<b>Blocks</b> are too rare in one match to judge (${byStat.blocks.official} official, ${byStat.blocks.derived} derived).` : `<b>Blocks:</b> ${byStat.blocks.derived} derived against ${byStat.blocks.official} official (r ${fmt(byStat.blocks.r, 2)}).`,
   `<b>VAEP:</b> per-player VAEP from derived actions correlates at r ${fmt(T.vaep_r, 2)} with VAEP from official actions (${fmt(I.tiles.vaep_r, 2)} over all seven matches), against ${fmt(byStat.passes.r, 2)} for plain pass counts. The model is trained on the DFL's own events from the other six matches, so derived actions are valued the way the DFL defines them.`,
@@ -401,7 +416,7 @@ $("def-findings").innerHTML = [
 F = D.fantasy;
 $("fp-lede").innerHTML = `FPL-style points (minutes, goals, assists, clean sheets, saves, goals conceded, defensive contribution, cards, bonus) computed twice: from the official events and from tracking. ` +
   `Cards can't be seen in tracking, so both sides use the official cards. <b>${F.exact} of ${F.n}</b> totals match exactly; the mean gap is ${F.mae} points. ` +
-  `Most of the gap is the defensive-contribution bonus: <b>${F.defcon_derived}</b> players reach its threshold on derived counts against <b>${F.defcon_official}</b> on official ones, and bonus points follow from there.`;
+  `The defensive-contribution bonus is reached by <b>${F.defcon_derived}</b> players on derived counts and <b>${F.defcon_official}</b> on official ones; where they differ, the table below shows it, and bonus points follow from there.`;
 $("fp-scatter").innerHTML = "";
 scatter($("fp-scatter"), D.cards.map(c => ({ name: c.name, team: c.team, o: c.fp[0], d: c.fp[1] })), "Fantasy points", { r: F.r, bare: true });
 $("fp-scatter").insertAdjacentHTML("beforeend", `<p class="mute" style="font-size:.8rem">Players on the same pair of numbers are fanned out around it. Hover for names.</p>`);
@@ -448,28 +463,74 @@ function loadMatch(id) {
 
 // all matches
 (function overview() {
-  const P = I.tiles, PF = I.fantasy, n = I.matches.length;
-  $("all-lede").innerHTML = `How much of a match's event data, and of the fantasy points built on it, can be rebuilt from player and ball positions alone? ` +
-    `${n} matches from the DFL's open data (Bundesliga and 2. Bundesliga, 2022/23), ${P.players} player-matches. Every number marked <i>derived</i> comes from tracking only; the official DFL events are the reference.`;
-  const tl = [
-    [`${P.goals[0]}/${P.goals[1]}`, "goals found from tracking"], [`${P.scorers[0]}/${P.scorers[1]}`, "scorers right"],
-    [`${P.assists[0]}/${P.assists[1]}`, "assists right"], [`${P.minutes[0]}/${P.minutes[1]}`, "players' minutes within 1"],
-    [fmt(P.passes_r, 2), "passes, per-player r"], [fmt(P.cbi_r, 2), "clearances + blocks + interceptions, r"],
-    [`${PF.exact}/${PF.n}`, "fantasy totals exactly right"]];
-  $("all-tiles").innerHTML = tl.map(([v, l]) => `<div class="panel tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  const P = I.tiles, PF = I.fantasy, G = I.gap.total, n = I.matches.length;
+  const by = Object.fromEntries(I.defence.map(x => [x.stat, x]));
+  const N = v => v.toLocaleString("en");
+  const tileRow = (id, rows) => $(id).innerHTML = rows.map(([v, l]) => `<div class="panel tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  $("title").textContent = `Tracking sees ${G.ratio >= 3 ? "over three" : G.ratio.toFixed(1)} times the possession changes the DFL logs`;
+  $("all-lede").innerHTML = `Personal research on the ${n} matches of the DFL's open data (${P.players} player-matches): how much of a match's event data, and of the fantasy points built on it, can be rebuilt from player and ball positions alone? ` +
+    `The answer turns on one gap. Tracking sees <b>${N(G.tracked)}</b> changes of possession; the DFL logs <b>${N(G.dfl_events)}</b> tackles, interceptions and recoveries. ` +
+    `Only <b>${pct(G.with_event_share)}</b> of the changes tracking sees carry a DFL defensive event by the same player within 2 s. Defensive stats are the operators' judgement of which changes count, and positions can't supply that judgement.`;
+  tileRow("gap-tiles", [[N(G.tracked), "possession changes seen in tracking"], [N(G.dfl_events), "tackles, interceptions and recoveries logged by the DFL"],
+    [G.ratio.toFixed(1) + "×", "tracked changes per DFL event"], [pct(G.with_event_share), "of tracked changes with a DFL event by that player"]]);
+
+  // stacked bars: tracked changes split by the DFL label; tick at the DFL event count
+  const CAT = [["tackles", "DFL tackle", "#22a7a5"], ["interceptions", "DFL interception", "#b89a00"], ["recoveries", "DFL recovery", "#9a6ae6"], ["none", "no DFL event", "#3a3f52"]];
+  $("gap-legend").innerHTML = CAT.map(([, l, c]) => `<span><i style="background:${c};border-radius:2px"></i>${l}</span>`).join("") +
+    `<span><i style="background:#f5fbff;width:2px;height:12px;border-radius:0"></i>DFL's tackles + interceptions + recoveries</span>`;
+  const short2 = m => `${m.short[m.home]} ${m.score[0]}–${m.score[1]} ${m.short[m.away]}`;
+  const meta = Object.fromEntries(I.matches.map(m => [m.id, m]));
+  const rows = I.gap.matches, W = 1100, Lw = 240, R = 30, rh = 30, gapY = 12, H = rows.length * (rh + gapY) + 28;
+  const mx = Math.max(...rows.map(r => r.tracked)), sx = v => Lw + v / mx * (W - Lw - R);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Possession changes per match by DFL label" });
+  [0, 250, 500, 750].filter(t => t <= mx).forEach(t => { svg.appendChild(el("line", { x1: sx(t), x2: sx(t), y1: 0, y2: H - 22, stroke: "#1b1e2e" }));
+    const tx = el("text", { x: sx(t), y: H - 6, "text-anchor": "middle" }); tx.textContent = t; svg.appendChild(tx); });
+  rows.forEach((r, k) => { const y = k * (rh + gapY);
+    const lb = el("text", { x: Lw - 10, y: y + rh / 2 + 4, "text-anchor": "end", style: "fill:#f5fbff;font-size:13px" }); lb.textContent = short2(meta[r.id]); svg.appendChild(lb);
+    let x0 = 0;
+    CAT.forEach(([key, lab, col], j) => { const v = r.split[key]; if (!v) return;
+      const x = sx(x0) + (j ? 1 : 0), w = Math.max(sx(x0 + v) - sx(x0) - 2, 1);
+      svg.appendChild(el("rect", { x, y, width: w, height: rh, fill: col, rx: j === CAT.length - 1 ? 4 : 0,
+        "data-tip": `<b>${short2(meta[r.id])}</b><br>${lab}: ${v} of ${r.tracked} tracked changes` })); x0 += v; });
+    svg.appendChild(el("line", { x1: sx(r.dfl_events), x2: sx(r.dfl_events), y1: y - 3, y2: y + rh + 3, stroke: "#f5fbff", "stroke-width": 2,
+      "data-tip": `<b>${short2(meta[r.id])}</b><br>DFL logged ${r.dfl_events}: ${r.dfl.tackles} tackles, ${r.dfl.interceptions} interceptions, ${r.dfl.recoveries} recoveries` }));
+    const tv = el("text", { x: sx(r.tracked) + 6, y: y + rh / 2 + 4 }); tv.textContent = r.tracked; svg.appendChild(tv); });
+  $("gap-chart").appendChild(svg);
+  $("gap-table").innerHTML = `<table><tr><th>Match</th><th>Tracked changes</th><th>with DFL tackle</th><th>interception</th><th>recovery</th><th>no DFL event</th><th>DFL events logged</th></tr>` +
+    rows.map(r => `<tr><td>${short2(meta[r.id])}</td><td>${r.tracked}</td><td>${r.split.tackles}</td><td>${r.split.interceptions}</td><td>${r.split.recoveries}</td><td>${r.split.none}</td><td>${r.dfl_events}</td></tr>`).join("") + `</table>`;
+  $("gap-why").innerHTML = `<p>A change of possession in tracking is just the ball moving from near one player to near an opponent. The DFL's operators decide which of those are defensive actions: a tackle only when the defender wins a ground duel against the player on the ball, an interception only when a pass is read and cut out, a recovery when a loose ball is won. ` +
+    `Most of what tracking sees is none of these: a brief touch, a ball passing close to a defender, a contested bounce. Even DFL events that happen are often not where tracking puts a change of possession: only ${pct(by.interceptions.recall)} of DFL interceptions and ${pct(by.tackles.recall)} of its tackles are found within 2 s.</p>` +
+    `<p class="note">The tackle and interception rules were learned from the DFL's own labels on these seven matches, choosing thresholds leave-one-match-out, and then frozen. Learning the definition from the labels improves the counts but not the agreement: the judgement isn't in the positions.</p>`;
+
+  tileRow("works-tiles", [[`${P.goals[0]}/${P.goals[1]}`, "goals found"], [`${P.scorers[0]}/${P.scorers[1]}`, "scorers right"],
+    [`${P.minutes[0]}/${P.minutes[1]}`, "players' minutes within 1"], [fmt(by.passes.r, 2), "passes, per-player r"]]);
+  $("works-text").innerHTML = `<p>Events defined by the ball and the clock come back from tracking. A goal is a dead ball in a goal mouth followed by a kick-off; minutes are presence on the pitch; a pass is the ball moving between teammates (${pct(by.passes.recall)} of official passes found within 2 s). ` +
+    `The one goal missed was a stoppage-time penalty after which the match ended without a kick-off. Assists are weaker (${P.assists[0]} of ${P.assists[1]}): an opponent's brief touch between the pass and the shot breaks the chain the rule looks for.</p>`;
+
+  const DN = { tackles: "Tackles won", interceptions: "Interceptions", recoveries: "Recoveries", clearances: "Clearances", blocks: "Blocks", passes: "Passes", shots: "Shots" };
+  $("all-def").innerHTML = `<tr><th>Stat</th><th>Official</th><th>Derived</th><th>Per-player r</th><th>Precision ±2 s</th><th>Recall ±2 s</th></tr>` +
+    I.defence.map(x => `<tr><td>${DN[x.stat]}</td><td>${N(x.official)}</td><td>${N(x.derived)}</td><td>${fmt(x.r, 2)}</td><td>${pct(x.precision)}</td><td>${pct(x.recall)}</td></tr>`).join("");
+  $("doesnt-text").innerHTML = [
+    `<b>Tackles</b> (learned from DFL labels): ${N(by.tackles.derived)} derived against ${N(by.tackles.official)}, per-player r ${fmt(by.tackles.r, 2)}; only ${pct(by.tackles.precision)} match an official tackle. A won duel and a ball that simply bounces between two close players look alike in positions.`,
+    `<b>Interceptions</b> (learned from DFL labels): ${by.interceptions.derived} against ${by.interceptions.official}, r ${fmt(by.interceptions.r, 2)}. Whether a pass was read and cut out, or just went astray, is the operator's call.`,
+    `<b>Recoveries</b> take every other ball won from an opponent: ${N(by.recoveries.derived)} against ${N(by.recoveries.official)}. They are what's left of the gap.`,
+    `<b>Clearances and blocks</b> depend on who actually touched the ball in a crowded box, which the nearest player often isn't: r ${fmt(by.clearances.r, 2)} and ${fmt(by.blocks.r, 2)}.`,
+  ].map(x => `<li><p>${x}</p></li>`).join("");
+
+  tileRow("fp-tiles", [[`${PF.exact}/${PF.n}`, "fantasy totals exactly right"], [PF.mae.toFixed(2), "mean gap, points"], [fmt(PF.r, 2), "per-player r"],
+    [`${PF.defcon_both}/${PF.defcon_official}`, "official defensive bonuses also reached on derived counts"], [`${PF.without_defcon_exact}/${PF.n}`, "exact without the defensive and bonus points"]]);
+  $("fp-text").innerHTML = `<p>FPL-style points computed twice, from the official events and from tracking, with the official cards on both sides. What works carries the score: with the defensive-contribution bonus and the bonus points left out, ${PF.without_defcon_exact} of ${PF.n} totals match. ` +
+    `What doesn't decides the rest. Once the tackle and interception rules were learned from the DFL's labels, the defensive threshold is reached as often on derived counts as on official ones (${PF.defcon_derived} against ${PF.defcon_official} player-matches), but by different players: only ${PF.defcon_both} are the same. ` +
+    `The counts were tuned to agree; the judgement of who defended wasn't recovered. A tracking-only fantasy score is as good as its goals and minutes, and no better than its defensive counts.</p>`;
+
   const frac = a => `${a[0]}/${a[1]}`;
   $("match-table").innerHTML = `<tr><th>Match</th><th>Goals</th><th>Scorers</th><th>Assists</th><th>Minutes</th><th>Passes r</th><th>CBI r</th><th>VAEP r</th><th>Fantasy exact</th><th>Def. bonus off · der</th></tr>` +
-    I.matches.map(m => { const [h, a] = [m.short[m.home], m.short[m.away]], t = m.tiles, f = m.fantasy;
-      return `<tr data-m="${m.id}" style="cursor:pointer" data-tip="${m.competition}, ${m.date}"><td style="white-space:nowrap">${h} ${m.score[0]}–${m.score[1]} ${a}</td><td>${frac(t.goals)}</td><td>${frac(t.scorers)}</td><td>${frac(t.assists)}</td>` +
+    I.matches.map(m => { const t = m.tiles, f = m.fantasy;
+      return `<tr data-m="${m.id}" style="cursor:pointer" data-tip="${m.competition}, ${m.date}"><td style="white-space:nowrap">${short2(m)}</td><td>${frac(t.goals)}</td><td>${frac(t.scorers)}</td><td>${frac(t.assists)}</td>` +
         `<td>${frac(t.minutes)}</td><td>${fmt(t.passes_r, 2)}</td><td>${fmt(t.cbi_r, 2)}</td><td>${fmt(t.vaep_r, 2)}</td><td>${f.exact}/${f.n}</td><td>${f.defcon_official} · ${f.defcon_derived}</td></tr>`; }).join("");
   $("match-table").onclick = e => { const r = e.target.closest("tr[data-m]"); if (!r) return; loadMatch(r.dataset.m);
     $("match-seg").scrollIntoView({ behavior: "smooth" }); };
-  const DN = { tackles: "Tackles won", interceptions: "Interceptions", recoveries: "Recoveries", clearances: "Clearances", blocks: "Blocks", passes: "Passes", shots: "Shots" };
-  $("all-def").innerHTML = `<tr><th>Stat</th><th>Official</th><th>Derived</th><th>r</th><th>Precision ±2 s</th><th>Recall ±2 s</th></tr>` +
-    I.defence.map(x => `<tr><td>${DN[x.stat]}</td><td>${x.official}</td><td>${x.derived}</td><td>${fmt(x.r, 2)}</td><td>${pct(x.precision)}</td><td>${pct(x.recall)}</td></tr>`).join("");
-  const by = Object.fromEntries(I.defence.map(x => [x.stat, x]));
-  $("all-findings").innerHTML = (I.findings || []).map(f => `<li><p>${f}</p></li>`).join("");
-  $("match-seg").innerHTML = I.matches.map(m => `<button data-m="${m.id}">${m.short[m.home]} ${m.score[0]}–${m.score[1]} ${m.short[m.away]}</button>`).join("");
+  $("match-seg").innerHTML = I.matches.map(m => `<button data-m="${m.id}">${short2(m)}</button>`).join("");
   $("match-seg").onclick = e => { const b = e.target.closest("button"); if (b) loadMatch(b.dataset.m); };
 })();
 const fromHash = location.hash.slice(1);
