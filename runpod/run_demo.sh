@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # Part 2 run on the pod: detection, game state, action spotting, summary, compose.
 #
-#   bash /workspace/tracking-research/runpod/run_demo.sh /workspace/input/excerpt_19646997.mp4
+#   bash /workspace/tracking-research/runpod/run_demo.sh /workspace/input/excerpt_19646997.mp4 /workspace/input/segments.json
+#
+# segments.json comes from runpod/segments.py, run on the laptop (camera cuts,
+# close-ups, replays); the minimap pauses on those and when calibration lapses.
 #
 # Outputs in /workspace/output: rfdetr.parquet, state.pklz, tracks.parquet,
-# actions.json, summary.json, demo.mp4, versions.txt.
+# frames.parquet, actions.json, summary.json, minimap.json, demo.mp4,
+# gamestate_tracklab.mp4 (tracklab's own visualisation), versions.txt.
 # The excerpt and every frame-level copy of it are deleted from the pod when the
 # run finishes; cleanup.sh removes the outputs after they're copied back.
 set -euo pipefail
 
 IN=${1:?excerpt path}
+SEG=${2:?segments.json from segments.py}
 W=/workspace
 R=$W/tracking-research/runpod
 O=$W/output
@@ -44,11 +49,13 @@ cp inference_output/results_inference.json "$O/tdeed.json"
 log "4/5 summary"
 "$W/repos/sn-gamestate/.venv/bin/python" "$R/summarise.py" "$O/state.pklz" "$O/rfdetr.parquet" "$O/tdeed.json" "$O" --fps "$FPS"
 
-log "5/5 compose: tracklab video (boxes, IDs, minimap) + action captions"
-ffmpeg -v error -y -i "$GS_VIDEO" -vf "ass=$O/captions.ass" -c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p "$O/demo.mp4"
+log "5/5 render: players, minimap (paused off the main camera or without calibration), actions"
+cp "$SEG" "$O/segments.json"
+"$W/envs/rfdetr/bin/python" "$R/render.py" "$IN" "$O" --segments "$O/segments.json"
+ffmpeg -v error -y -i "$GS_VIDEO" -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p "$O/gamestate_tracklab.mp4"
 cp "$W/versions.txt" "$O/"
 
 log "deleting the excerpt and its frame-level copies from the pod"
-rm -f "$IN" "$IN.sha256" "$W/work/excerpt_25.mp4"
+rm -f "$IN" "$IN.sha256" "$SEG" "$W/work/excerpt_25.mp4"
 rm -rf "$W/work/gamestate" "$W/repos/T-DEED/inference_output" "$W/repos/sn-gamestate/tmp"
 log "done: $(ls "$O")"

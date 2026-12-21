@@ -382,18 +382,18 @@ $("def-table").innerHTML = `<tr><th>Stat</th><th>Official</th><th>Derived</th><t
     `<td>${pct(s.match["2.0"].precision)}</td><td>${pct(s.match["2.0"].recall)}</td></tr>`).join("");
 byStat = Object.fromEntries(D.defence.map(s => [s.stat, s]));
 $("def-lede").textContent = `The same rules that find passes almost perfectly (per-player r ${fmt(byStat.passes.r, 2)}) disagree with the official ` +
-  `defensive counts. Mostly that's because the rules count every change of possession, while the DFL's operators log a narrow, judged set.`;
+  `defensive counts. Tracking sees more than three times as many changes of possession as the DFL logs tackles, interceptions and recoveries, and the rules can't tell which ones its operators would record.`;
 
 $("def-scatter").innerHTML = "";
 ["tackles", "interceptions", "recoveries", "clearances", "blocks", "passes"].forEach(k =>
   scatter($("def-scatter"), byStat[k].points, DEFN[k], { r: byStat[k].r }));
 const ratio = k => (byStat[k].derived / Math.max(1, byStat[k].official)).toFixed(1);
 $("def-findings").innerHTML = [
-  `<b>Interceptions</b> are the widest gap: ${byStat.interceptions.derived} derived against ${byStat.interceptions.official} official (${ratio("interceptions")}×). The rules call any fast ball that ends with an opponent an interception; the DFL logs one only when a player reads a pass and cuts it out.`,
+  `<b>Interceptions</b> follow DFL's definition, learned from its labels: a low pass of 12 m or more, cut out with the intended receiver within 6 m. ${byStat.interceptions.derived} derived against ${byStat.interceptions.official} official (r ${fmt(byStat.interceptions.r, 2)}). Other balls won from an opponent count as recoveries.`,
   `<b>Tackles:</b> ${byStat.tackles.derived} derived against ${byStat.tackles.official} official (r ${fmt(byStat.tackles.r, 2)}). Any contested change of control within 2.5 m reads as a tackle.`,
   `<b>Clearances:</b> ${byStat.clearances.derived} derived against ${byStat.clearances.official} official (r ${fmt(byStat.clearances.r, 2)}). In a crowded box the nearest player to the ball is often not the one who kicked it.`,
   byStat.blocks.official < 10 ? `<b>Blocks</b> are too rare in one match to judge (${byStat.blocks.official} official, ${byStat.blocks.derived} derived).` : `<b>Blocks:</b> ${byStat.blocks.derived} derived against ${byStat.blocks.official} official (r ${fmt(byStat.blocks.r, 2)}).`,
-  `<b>VAEP:</b> per-player VAEP from derived actions correlates at r ${fmt(T.vaep_r, 2)} with VAEP from official actions (${fmt(I.tiles.vaep_r, 2)} over all seven matches), against ${fmt(byStat.passes.r, 2)} for plain pass counts. The model is trained on the DFL's own events from the other six matches, so the rules' ${byStat.interceptions.derived} interceptions carry the value of the DFL's rare ones.`,
+  `<b>VAEP:</b> per-player VAEP from derived actions correlates at r ${fmt(T.vaep_r, 2)} with VAEP from official actions (${fmt(I.tiles.vaep_r, 2)} over all seven matches), against ${fmt(byStat.passes.r, 2)} for plain pass counts. The model is trained on the DFL's own events from the other six matches, so derived actions are valued the way the DFL defines them.`,
   `Event timing is the harder test: within 2 s the derived events find ${pct(byStat.passes.match["2.0"].recall)} of official passes but only ${pct(byStat.tackles.match["2.0"].recall)} of tackles and ${pct(byStat.recoveries.match["2.0"].recall)} of recoveries.`,
 ].map(s => `<li><p>${s}</p></li>`).join("");
 

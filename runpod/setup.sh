@@ -7,7 +7,7 @@
 # Environments:
 #   /workspace/envs/rfdetr               Python 3.11: rfdetr 1.13.2 (Apache-2.0), COCO weights
 #   /workspace/repos/sn-gamestate/.venv  Python 3.9: sn-gamestate + tracklab 1.3.24 from its uv.lock,
-#                                        PnLCalib, PRTReid, StrongSORT, MMOCR; ultralytics left out
+#                                        PnLCalib, PRTReid, StrongSORT, MMOCR, ultralytics
 #   /workspace/repos/T-DEED/.venv        Python 3.11: T-DEED, SoccerNet Ball checkpoint
 # No SoccerNet video or dataset is downloaded: only code and model weights.
 set -euo pipefail
@@ -37,24 +37,24 @@ uv pip install --python "$W/envs/rfdetr/bin/python" "rfdetr==1.13.2" opencv-pyth
 "$W/envs/rfdetr/bin/python" -c "import rfdetr; rfdetr.RFDETRLarge()"     # fetches the COCO checkpoint
 echo "rfdetr $("$W/envs/rfdetr/bin/python" -c 'import importlib.metadata as m; print(m.version("rfdetr"))') (pypi)" >> "$V"
 
-# 2. sn-gamestate + tracklab, from sn-gamestate's lock file, without ultralytics (AGPL-3.0).
-#    tracklab's tracker plugins import four small helpers from it; runpod/shim provides them.
+# 2. sn-gamestate + tracklab, exactly as sn-gamestate's lock file pins them, including
+#    ultralytics (AGPL-3.0), which tracklab's tracker code imports. Its detector isn't used:
+#    detection is RF-DETR. Acceptable here: personal, non-commercial, nothing distributed.
 cd "$W/repos/sn-gamestate"
 uv venv --python 3.9 .venv
-uv export --frozen --no-hashes --no-dev --no-emit-project --format requirements-txt \
-  | grep -v -i '^ultralytics' > "$W/work/sngs-requirements.txt"
+uv export --frozen --no-hashes --no-dev --no-emit-project --format requirements-txt > "$W/work/sngs-requirements.txt"
 uv pip install --python .venv/bin/python --no-deps -r "$W/work/sngs-requirements.txt"
 uv pip install --python .venv/bin/python --no-deps -e .
 uv pip install --python .venv/bin/python pip
 .venv/bin/mim install "mmcv==2.0.1"                                      # per sn-gamestate README
 SP=$(.venv/bin/python -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
-printf '%s\n%s\n' "$R/shim" "$R/tracklab_ext" > "$SP/tracking_research.pth"
+printf '%s\n' "$R/tracklab_ext" > "$SP/tracking_research.pth"
 .venv/bin/python - <<'EOF'
-import importlib.metadata as m, importlib.util as u
-assert u.find_spec("ultralytics").origin.endswith("runpod/shim/ultralytics/__init__.py"), "real ultralytics found"
+import importlib.metadata as m
 import tracklab.wrappers, rfdetr_precomputed, sn_gamestate.calibration.pnlcalib, torch
-print("tracklab", m.version("tracklab"), "torch", torch.__version__, "cuda", torch.cuda.is_available())
+print("tracklab", m.version("tracklab"), "ultralytics", m.version("ultralytics"), "torch", torch.__version__, "cuda", torch.cuda.is_available())
 EOF
+echo "ultralytics $(.venv/bin/python -c 'import importlib.metadata as m; print(m.version("ultralytics"))') (pypi, via sn-gamestate uv.lock; AGPL-3.0)" >> "$V"
 echo "tracklab $(.venv/bin/python -c 'import importlib.metadata as m; print(m.version("tracklab"))') (pypi, via sn-gamestate uv.lock)" >> "$V"
 
 # 3. T-DEED (action spotting)

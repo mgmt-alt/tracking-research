@@ -182,9 +182,11 @@ def pooled(rows: pd.DataFrame, ems: list[dict], datas: list[dict]) -> dict:
         f"the pass and the shot: a real deflection, or a defender passing close enough to the ball for tracking to read it as a touch.",
         f"<b>Passes hold up across all seven matches</b> (per-player r {dd['passes']['r']:.2f}); the defensive counts don't: tackles {dd['tackles']['r']:.2f}, "
         f"recoveries {dd['recoveries']['r']:.2f}, clearances {dd['clearances']['r']:.2f}, interceptions {dd['interceptions']['r']:.2f}. "
-        f"Interceptions are over-counted {dd['interceptions']['derived'] / dd['interceptions']['official']:.0f}× ({dd['interceptions']['derived']} against {dd['interceptions']['official']}).",
+        f"Interceptions follow DFL's definition, learned from its labels (a low pass cut out near the intended receiver): {dd['interceptions']['derived']} derived "
+        f"against {dd['interceptions']['official']} official, down from 1,909 under the first rule, but only {dd['interceptions']['precision']:.0%} of them match an official one in time and player.",
         f"<b>Fantasy totals: {F['exact']} of {F['n']} exactly right</b> (mean gap {F['mae']} points, r {F['r']:.2f}). The defensive-contribution bonus drives it: "
-        f"{F['defcon_derived']} player-matches reach its threshold on derived counts against {F['defcon_official']} on official ones. Without that bonus and the bonus points, "
+        f"{F['defcon_derived']} player-matches reach its threshold on derived counts against {F['defcon_official']} on official ones (158 before the interception fix); "
+        f"tackles, over-counted {dd['tackles']['derived'] / dd['tackles']['official']:.1f}×, now drive it. Without that bonus and the bonus points, "
         f"{F['without_defcon_exact']} of {F['n']} match. The rest differ on assists (10 player-matches), saves (6) and goals conceded (5, from the one missed goal).",
         f"<b>VAEP partly carries over</b> (per-player r {T['vaep_r']:.2f} pooled; each match's model is trained on the other six). A single model's r moves with its random "
         f"validation split, so each rating here is the mean of five models.",

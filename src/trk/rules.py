@@ -73,6 +73,9 @@ def own_goal_x(X, team_arr, period, length: float = LENGTH):
                 Xh = X[period == h][:, cols]
                 mx = np.nanmean(Xh, axis=0)
             mx[np.isfinite(Xh).mean(axis=0) < 0.5] = np.nan        # only players there most of the half
+            if not np.isfinite(mx).any():                          # nobody on for long: fall back to the team mean
+                out[(tm, h)] = -length / 2 if np.nanmean(Xh) < 0 else length / 2
+                continue
             k = int(np.nanargmax(np.abs(mx)))
             out[(tm, h)] = -length / 2 if mx[k] < 0 else length / 2
     return out
@@ -106,6 +109,8 @@ def transitions(t, pids, X, Y, ball, alive, period, team, sd: float = 0.0, hz: f
         near_opp = np.nanmin(np.where(opp_a, da, np.inf)) if np.isfinite(da).any() else 99
         db = np.hypot(X[b0] - X[b0, jb], Y[b0] - Y[b0, jb])
         near_opp_b = np.nanmin(np.where(team_arr != tb, db, np.inf)) if np.isfinite(db).any() else 99
+        dm = np.hypot(X[b0] - ball[b0, 0], Y[b0] - ball[b0, 1])          # passer's side to the ball where it's won
+        mate_a_gain = np.nanmin(np.where(team_arr == ta, dm, np.inf)) if np.isfinite(dm).any() else 99
         vel = np.zeros(2)
         k = min(max(1, int(round(3 * hz / 12.5))), len(seg) - 1)
         if k > 0 and np.isfinite(seg[k, :2]).all() and np.isfinite(seg[0, :2]).all():
@@ -129,7 +134,7 @@ def transitions(t, pids, X, Y, ball, alive, period, team, sd: float = 0.0, hz: f
             "abs_y": abs(by) if np.isfinite(by) else 99.0,
             "away_from_own_goal": float(np.sign(vel[0]) == -np.sign(gx_a)) if vel[0] else 0.5,
             "dx_away": float((seg[-1, 0] - seg[0, 0]) * -np.sign(gx_a)) if np.isfinite(seg[[0, -1], 0]).all() else 0.0,
-            "near_opp_a": float(near_opp), "near_opp_b": float(near_opp_b),
+            "near_opp_a": float(near_opp), "near_opp_b": float(near_opp_b), "mate_a_gain": float(min(mate_a_gain, 99)),
             "n_opp_5m_a": float(np.sum(np.where(opp_a, da, np.inf) < 5)),
             "n_mate_5m_b": float(np.sum(np.where(team_arr == tb, db, np.inf) < 5)) - 1,
             "to_goal_t": float(min(to_goal_t, 99)), "to_goal_y": float(min(to_goal_y, 99)),
@@ -139,9 +144,19 @@ def transitions(t, pids, X, Y, ball, alive, period, team, sd: float = 0.0, hz: f
     return pd.DataFrame(rows)
 
 
+def dfl_interception(r) -> bool:
+    """DFL's InterceptedBall, learned from its labels on the seven open matches
+    (analysis/interception_rule.py; thresholds stable leave-one-match-out): a low pass
+    of 12 m or more, in flight 0.8 s or more, won with one of the passer's teammates
+    (the intended receiver) within 6 m."""
+    return (r.travel >= 12 and r.gap >= 0.8 and r.mate_a_gain <= 6 and r.zmax <= 1.0
+            and r.v >= 10 and r.run_a >= 0.16)
+
+
 def rules(tr: pd.DataFrame, version: str = "v2", sd: float = 0.0, hz: float = 12.5,
           length: float = LENGTH) -> pd.DataFrame:
-    """Events from transitions. version "v1" or "v2" (Opta-aligned; "aligned" is accepted too)."""
+    """Events from transitions. version "v1", "v2" (Opta-aligned; "aligned" is accepted too) or
+    "dfl" (v2 with interceptions aligned to DFL's InterceptedBall)."""
     L = length
     out = []
     for r in tr.itertuples():
@@ -175,6 +190,18 @@ def rules(tr: pd.DataFrame, version: str = "v2", sd: float = 0.0, hz: float = 12
                 continue
             if r.gap <= 1.0 and r.run_a >= 0.24 and r.d_ab_te <= 2.5 + 1.5 * sd / np.sqrt(hz):
                 out.append({**gain, "type": "tackles"})
+            elif version == "dfl":
+                # DFL's InterceptedBall, learned from its labels on the seven open matches
+                # (analysis/interception_rule.py, thresholds stable leave-one-match-out):
+                # a low pass of 12 m or more, in flight 0.8 s or more, won with one of the
+                # passer's teammates (the intended receiver) within 6 m. Any other gain of
+                # an opponent's ball is a recovery.
+                if r.v > 6 and r.run_a >= 0.16:
+                    out.append({**rel, "type": "passes"})
+                if dfl_interception(r):
+                    out.append({**gain, "type": "interceptions"})
+                else:
+                    out.append({**gain, "type": "recoveries"})
             elif r.v > 6 and r.run_a >= 0.16:
                 out.append({**rel, "type": "passes"})
                 out.append({**gain, "type": "interceptions"})

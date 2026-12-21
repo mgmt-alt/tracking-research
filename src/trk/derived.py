@@ -112,7 +112,7 @@ def run(match: str) -> dict:
     a = arrays(match)
     tr = rules.transitions(a["t"], a["pids"], a["X"], a["Y"], a["ball"], a["alive"], a["period"], a["team"],
                            sd=0.0, hz=HZ, length=L)
-    ev = rules.rules(tr, "v2", sd=0.0, hz=HZ, length=L)
+    ev = rules.rules(tr, "dfl", sd=0.0, hz=HZ, length=L)
     tr["period"] = a["period"][tr["a1"].to_numpy()]
     ev["period"] = a["period"][ev["i"].to_numpy(int)]
     radius = rules.CONTROL_M
@@ -164,11 +164,12 @@ def spadl(d: dict, game_id: int) -> pd.DataFrame:
             continue
         if r.gap <= 1.0 and r.run_a >= 0.24 and r.d_ab_te <= 2.5:
             add(r.ts, h, r.pb, r.tb, e, e, "tackle", "success")
-        elif r.v > 6 and r.run_a >= 0.16:
-            add(r.te, h, r.pa, r.ta, s, e, "pass", "fail")
-            add(r.ts, h, r.pb, r.tb, e, e, "interception", "success")
         else:
+            # a failed pass; the gain is an interception only by DFL's definition (rules.py),
+            # as in the official SPADL, which has no action for other ball recoveries
             add(r.te, h, r.pa, r.ta, s, e, "pass", "fail")
+            if rules.dfl_interception(r):
+                add(r.ts, h, r.pb, r.tb, e, e, "interception", "success")
     sp = pd.DataFrame(rows).sort_values(["period_id", "time_seconds"]).reset_index(drop=True)
     sp["original_event_id"] = sp.index.astype(str)
     return sp

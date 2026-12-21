@@ -21,29 +21,48 @@ The results are on a static page: open `docs/index.html` (it reads `docs/data.js
 2. **Assists don't: 6 of 15.**
    - **Why:** the rule credits only a teammate whose control comes straight before the scorer's. In 8 of the 9 misses, an opponent's brief control run sits between the pass and the shot. That's either a real deflection or a defender passing close enough to the ball to read as a touch.
    - **Possible fix:** ignoring very short opponent runs might recover them, but that would be tuned on these same 15 goals, so it isn't done here.
-3. **Passes work across all seven matches; defensive stats don't.**
+3. **Passes work across all seven matches; defensive stats don't.** Official against derived totals:
 
-   | Stat | Official | Derived | Per-player r | Precision ±2 s | Recall ±2 s |
-   |---|---|---|---|---|---|
-   | Passes | 6,062 | 7,140 | 0.96 | 62% | 73% |
-   | Tackles | 485 | 1,085 | 0.56 | 14% | 31% |
-   | Recoveries | 722 | 1,486 | 0.47 | 8% | 17% |
-   | Clearances | 159 | 297 | 0.22 | 9% | 16% |
-   | Blocks | 37 | 105 | 0.20 | 9% | 24% |
-   | Interceptions | 146 | 1,909 | 0.09 | 2% | 25% |
-   | Shots | 171 | 217 | 0.33 | 23% | 29% |
+   | Match | Tackles | Interceptions | Recoveries | Clearances | Blocks | Passes | Shots | Def. bonus reached |
+   |---|---|---|---|---|---|---|---|---|
+   | Köln 1–2 Bayern | 100 · 166 | 18 · 7 | 118 · 543 | 38 · 40 | 3 · 11 | 984 · 1,195 | 21 · 22 | 8 · 14 |
+   | Bochum 3–0 Leverkusen | 72 · 181 | 10 · 5 | 129 · 528 | 34 · 46 | 6 · 13 | 728 · 909 | 21 · 33 | 6 · 15 |
+   | Düsseldorf 4–0 Regensburg | 53 · 145 | 39 · 5 | 79 · 425 | 20 · 42 | 6 · 14 | 764 · 901 | 27 · 33 | 3 · 11 |
+   | Düsseldorf 3–1 Rostock | 61 · 151 | 18 · 6 | 122 · 493 | 16 · 49 | 3 · 13 | 867 · 1,004 | 22 · 27 | 1 · 14 |
+   | Düsseldorf 0–1 Nürnberg | 76 · 146 | 4 · 5 | 101 · 488 | 15 · 38 | 8 · 17 | 891 · 1,065 | 26 · 30 | 3 · 10 |
+   | Düsseldorf 1–0 St. Pauli | 77 · 165 | 21 · 8 | 104 · 470 | 12 · 50 | 6 · 23 | 925 · 1,042 | 27 · 41 | 4 · 13 |
+   | Düsseldorf 1–2 Kaiserslautern | 46 · 131 | 36 · 8 | 69 · 404 | 24 · 32 | 5 · 14 | 903 · 1,024 | 27 · 31 | 2 · 11 |
+   | **All** | **485 · 1,085** | **146 · 44** | **722 · 3,351** | **159 · 297** | **37 · 105** | **6,062 · 7,140** | **171 · 217** | **27 · 88** |
 
-   - **Interceptions are over-counted 13×.** The rules call any fast ball that ends with an opponent an interception, while DFL's operators log a narrow, judged set.
-   - **Clearances + blocks + interceptions** together reach r 0.37.
-4. **Fantasy points: 73 of 218 totals match exactly** (r 0.86, mean gap 1.4 points).
-   - **The defensive-contribution bonus drives it.** 158 player-matches reach its threshold on derived counts, against 27 on official ones.
+   Each cell is official · derived. The last column counts players reaching the defensive-contribution threshold.
+
+   | Stat | Per-player r | Precision ±2 s | Recall ±2 s |
+   |---|---|---|---|
+   | Passes | 0.96 | 62% | 73% |
+   | Tackles | 0.56 | 14% | 31% |
+   | Recoveries | 0.48 | 8% | 38% |
+   | Clearances | 0.22 | 9% | 16% |
+   | Interceptions | 0.22 | 18% | 6% |
+   | Blocks | 0.20 | 9% | 24% |
+   | Shots | 0.33 | 23% | 29% |
+
+   - **Interceptions now follow DFL's definition** (`dfl_interception` in `src/trk/rules.py`).
+     - **The first rule** called any fast opponent ball an interception: 1,909 derived against 146 official, r 0.09.
+     - **No definition to copy:** DFL's definitions catalogue isn't public. So the rule was learned from DFL's own labels, comparing the 65 tracked gains DFL logs as `InterceptedBall` with the other 4,470.
+     - **The new rule:** a low pass (peak height ≤ 1 m) of 12 m or more, in flight 0.8 s or more, won with one of the passer's teammates, the intended receiver, within 6 m.
+     - **Any other ball won from an opponent is a recovery.** That's why derived recoveries rose to 3,351.
+     - **Choosing the thresholds:** they were chosen leave-one-match-out, and the same ones won in five of seven folds. Out of match, the rule finds 59 interceptions, of which 12 match an official one.
+     - **Result:** 44 against 146, r 0.22. The count is now realistic, but individual events rarely agree, and only 45% of DFL's interceptions correspond to any gain the tracking sees.
+   - **Most possession changes in tracking aren't DFL events.** Tracking sees more than three times as many as the DFL logs tackles, interceptions and recoveries; most are brief touches or near-touches. That, not one definition, is why defensive counts don't transfer.
+4. **Fantasy points: 123 of 218 totals match exactly** (r 0.85, mean gap 0.95 points), up from 73 before the interception fix.
+   - **The defensive-contribution bonus still drives the gap.** 88 player-matches reach its threshold on derived counts against 27 on official ones, down from 158. Tackles, over-counted 2.2×, are now the main cause.
    - **With that bonus and the bonus points taken out, 195 of 218 match.** The rest differ on assists (10 player-matches), saves (6) and goals conceded (5, all from the missed penalty).
    - **A tracking-only fantasy score stands or falls on the defensive rule.**
-5. **VAEP partly carries over: per-player r 0.41 pooled,** ranging from 0.16 (Köln–Bayern) to 0.72 (Bochum–Leverkusen).
+5. **VAEP partly carries over: per-player r 0.41 pooled,** ranging from 0.20 (Köln–Bayern) to 0.69 (Düsseldorf–Rostock).
    - **Training:** each match's model is trained on the official events of the other six (socceraction, xgboost).
    - **A single model is unstable.** socceraction picks its early-stopping validation split at random, and the pooled r moved between 0.32 and 0.45 across five seeds. So each rating is the mean of five models (seeds 0–4).
    - **The one-match version reported r 0.02 for Köln–Bayern.** That came from one unlucky split together with the next item.
-   - **VAEP is only as portable as the event definitions it was trained on:** the derived interceptions inherit the value of the DFL's rare ones.
+   - **VAEP is only as portable as the event definitions it was trained on.** The derived actions now use the DFL interception rule too, so they're valued the way the DFL defines them.
 6. **Team view** (Köln–Bayern, as before):
    - **Pitch control:** Köln held 48% of the pitch in the first half and 52% in the second.
    - **Pressing:** Bayern pressed harder in the first half. Köln pressed harder through most of the second, peaking in stoppage time after Musiala's goal.
@@ -55,6 +74,7 @@ On this evidence, tracking data supports goals, scorers, minutes and passing sta
 - **Kick-off radius:** the goal rule's kick-off radius went from 3 m to 4 m. Düsseldorf–St. Pauli's only goal was followed by a restart 3.0 m from the spot. The wider radius adds no false goals in any match.
 - **Defended goal:** each team's defended goal is now the side of its deepest regular player (the goalkeeper), not the team's mean position. Düsseldorf camped in Kaiserslautern's half for the whole match, so both teams had been given the same goal, and Karbownik's goal was read as an own goal.
 - **Official minutes:** these now stop at a red card (Adli, Fazliji). Half-time substitutions, which the DFL logs in the interval, now count from the start of the second half instead of about 61'. In every case the tracking minutes had been right.
+- **Interceptions:** now DFL's definition, as described above.
 - **VAEP training files:** these were being rewritten by each match's run with a cruder attack direction, so results depended on run order. Each match now writes only its own.
 
 ### Method
@@ -76,7 +96,7 @@ On this evidence, tracking data supports goals, scorers, minutes and passing sta
 
 **Caveats:**
 - **Seven matches, five of them Düsseldorf home games,** so per-player correlations are still noisy, and one team's style weighs heavily.
-- **Tuning on test data:** the rule fixes above were made after seeing these matches. They are reported, not hidden, but they were not tested on held-out data.
+- **Tuning on test data:** the rule fixes above, including the interception rule, were made after seeing these matches. They are reported, not hidden, but they were not tested on held-out data.
 - **VAEP's training data is small:** about 6,100–6,400 actions from six matches per model.
 
 ### Running it
@@ -93,7 +113,7 @@ python pipeline/site.py         # page data for every finished match
 
 `data/` is never committed.
 
-## Part 2: broadcast demo (set up, not run)
+## Part 2: broadcast demo (approved, not yet run)
 
 Pitch calibration, tracking, shirt numbers and action spotting on a 4-minute excerpt of one NPL NSW match: Manly United FC v St George City FA, around Manly's goal from a corner. It uses repos and trained weights from the SoccerNet ecosystem, with off-the-shelf RF-DETR as the detector:
 
@@ -101,7 +121,7 @@ Pitch calibration, tracking, shirt numbers and action spotting on a 4-minute exc
 - **TrackLab and sn-gamestate:** tracking, re-identification, teams, shirt numbers and the minimap.
 - **T-DEED:** action spotting.
 
-It needs a GPU. The RunPod setup, the steps and the cost estimate are in `runpod/README.md`.
+It needs a GPU. The RunPod setup, the steps and the cost estimate are in `runpod/README.md`. The minimap pauses during close-ups, camera cuts, replays and calibration lapses. This broadcast turns out to be a single camera with no replays, so in practice the pauses are close-ups.
 
 **Footage:** Football NSW has given written permission for this use: a personal project, processing on a rented GPU server, and publishing a clip.
 - Only the 4-minute excerpt is uploaded to the server, without audio, and it's deleted from the server when the run finishes.
@@ -131,7 +151,7 @@ It needs a GPU. The RunPod setup, the steps and the cost estimate are in `runpod
 | mguti97/No-Bells-Just-Whistles | GPL-2.0 | pitch calibration (alternative) | no |
 | mguti97/PnLCalib | GPL-2.0-or-later | pitch calibration (keypoints and lines) | yes, as vendored in sn-gamestate |
 | mm4spa/tvcalib | MIT | pitch calibration (alternative) | no |
-| VlSomers/prtreid, VlSomers/bpbreid | Hippocratic License 3.0 | re-identification, team and role | yes |
+| VlSomers/prtreid, VlSomers/bpbreid | Hippocratic License 3.0 (mass-surveillance, military, law-enforcement and media modules) | re-identification, team and role | yes |
 | KaiyangZhou/deep-person-reid | MIT | re-identification backbone | yes, via prtreid |
 | open-mmlab/mmocr | Apache-2.0 | shirt-number reading | yes |
 | mkoshkina/jersey-number-pipeline | CC BY-NC 3.0 | shirt numbers (alternative; non-commercial only) | no |
@@ -141,7 +161,7 @@ It needs a GPU. The RunPod setup, the steps and the cost estimate are in `runpod
 | SoccerNet/sn-calibration, sn-tracking, sn-spotting | no licence file | reference only; not run | no |
 | roboflow/rf-detr | Apache-2.0 | player and ball detection (sizes nano to large only) | yes (rfdetr 1.13.2, large, COCO weights) |
 
-The GPL code is run, not redistributed: this repo holds only scripts that call it. tracklab lists ultralytics (AGPL-3.0) as a dependency, but it isn't installed: `runpod/shim` provides the four small helpers the tracker code imports from it.
+The GPL code is run, not redistributed: this repo holds only scripts that call it. Ultralytics (AGPL-3.0) is installed on the pod as tracklab's dependency. Its detector isn't used: detection is RF-DETR.
 
 **Footage:** NPL NSW broadcast footage supplied by Football NSW, used with its written permission for this personal project, for processing on a rented GPU server and for publishing a short clip.
 

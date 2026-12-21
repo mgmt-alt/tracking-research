@@ -1,6 +1,6 @@
 # Part 2 on RunPod: broadcast demo
 
-**Status: ready to start, not run.** Nothing starts until the pod and its cost are approved.
+**Status: approved, not run.** Approved: one RTX 4090 pod, estimated $2–4, with a stop-and-report at $5.50, and only the excerpt uploaded and deleted at the end. It starts once the RunPod account is funded.
 
 ## Match and excerpt
 
@@ -13,7 +13,9 @@
 
 | File | Contents |
 |---|---|
-| `demo.mp4` | tracklab's game-state video: player boxes and ellipses with track IDs, team colours, roles and shirt numbers where read, the pitch lines from the calibration, and a live minimap. T-DEED's spotted actions are burned in as captions. |
+| `demo.mp4` | `render.py`: player ellipses in team colours with shirt numbers where read (track IDs otherwise), a live minimap that pauses off the main camera or without calibration, and T-DEED's spotted actions as captions |
+| `gamestate_tracklab.mp4` | tracklab's own game-state visualisation, for comparison |
+| `minimap.json` | when and why the minimap was paused |
 | `summary.json` | frames with a fresh calibration fit (and with any camera at all, counting carried-over fits); track count and mean/median track length; share of tracks with a shirt number; roles; ball detection coverage; each team's share of the ball (nearest tracked player to RF-DETR's ball); spotted actions by type |
 | `tracks.parquet` | per detection: frame, track ID, box, pitch position (m), role, team, shirt number |
 | `actions.json` | T-DEED actions with time and confidence (kept at ≥ 0.3) |
@@ -34,12 +36,40 @@
    - **MMOCR:** shirt numbers, combined into one vote per tracklet.
    - k-means team clustering and team side.
 3. **Action spotting:** T-DEED's SoccerNet Ball checkpoint runs on a 25 fps, 796×448 copy of the excerpt, the input it was trained on. It covers 12 classes: pass, drive, header, high pass, out, cross, throw-in, shot, block, tackle, free kick and goal.
-4. **Summary and compose:** `summarise.py`, then ffmpeg burns the captions onto tracklab's video.
+4. **Summary and render:** `summarise.py` writes the tables, then `render.py` draws the demo (see below).
 
-**Ultralytics (AGPL-3.0) isn't installed.**
-- tracklab lists it as a dependency, but the code sn-gamestate runs only imports box conversions, a logger and two version checks from it.
-- `shim/ultralytics` provides those in about 30 lines.
-- `setup.sh` installs sn-gamestate's lock file with ultralytics filtered out, and stops if a real ultralytics is found.
+**Ultralytics (AGPL-3.0) is installed**, as sn-gamestate's lock file pins it, because tracklab's tracker code imports it. Its detector isn't used: detection is RF-DETR. This is a personal, non-commercial project and nothing is distributed.
+
+**Licence files:** checked on 2026-12-21. Every repo that runs here has one:
+
+| Repo | Licence |
+|---|---|
+| sn-gamestate | GPL-3.0 |
+| tracklab | MIT |
+| PRTReid and BPBReID (`torchreid`) | Hippocratic License 3.0, with the mass-surveillance, military, law-enforcement and media modules |
+| PnLCalib | GPL-2.0-or-later |
+| T-DEED | GPL-3.0 |
+| MMOCR | Apache-2.0 |
+| rf-detr | Apache-2.0 |
+
+The Hippocratic conditions bind the licensee's conduct, for example not supplying law enforcement or the military. Clause 3.1.8 (privacy, with consent) is met through Football NSW's permission for the footage.
+
+## Camera cuts, close-ups and replays
+
+The minimap is meaningful only on the main camera with a working calibration. It's frozen and dimmed, with the reason shown, when:
+
+| Condition | Detected by | Where |
+|---|---|---|
+| Close-up | the five tallest people in RF-DETR's boxes average over 30% of the frame height (wide play measures 12–19%, celebration close-ups 52–72%), or the centre of the frame is under 40% pitch | pod (`render.py`), laptop (`segments.py`) |
+| Hard camera cut | colour-histogram jump in the centre of the frame (graphics at the top and bottom don't count); paused for 1 s | laptop |
+| Replay | score bug gone for 3 s or more, starting with a hard cut | laptop |
+| No calibration | PnLCalib has had no fresh fit for over 1 s (it carries the last camera over) | pod |
+
+**What this broadcast actually has:**
+- **One camera that pans and zooms.** I checked the whole match from its keyframes. There are no hard cuts and no replays: every stretch without the score bug is a graphic (goal scroller, score banner, substitution tag, half-time and full-time cards).
+- **In the excerpt,** `segments.py` finds no cuts and no replays.
+- **Replay test unvalidated:** with no real replay in this match, the replay test hasn't been checked against one.
+- **Pauses in the demo** will come from close-ups (the celebration) and calibration lapses. `minimap.json` records each pause and its reason.
 
 ## The pod
 
@@ -74,13 +104,16 @@ On-demand Secure Cloud prices in December 2026: RTX 4090 about $0.89/h, A40 abou
 # laptop: cut the excerpt (local file, Football NSW permission)
 bash runpod/make_excerpt.sh "<local match file>"        # -> data/part2/excerpt_19646997.mp4 (+ .sha256)
 
-# laptop -> pod: the runpod folder (there's no git remote) and the excerpt only
+# laptop: camera cuts, close-ups and replays (CPU, a few minutes)
+python runpod/segments.py data/part2/excerpt_19646997.mp4 data/part2/segments.json   # needs opencv-python
+
+# laptop -> pod: the runpod folder (there's no git remote), the excerpt and its segments only
 scp -r runpod root@<pod>:/workspace/tracking-research/
-scp data/part2/excerpt_19646997.mp4 data/part2/excerpt_19646997.mp4.sha256 root@<pod>:/workspace/input/
+scp data/part2/excerpt_19646997.mp4 data/part2/excerpt_19646997.mp4.sha256 data/part2/segments.json root@<pod>:/workspace/input/
 
 # pod, in tmux
 bash /workspace/tracking-research/runpod/setup.sh
-bash /workspace/tracking-research/runpod/run_demo.sh /workspace/input/excerpt_19646997.mp4
+bash /workspace/tracking-research/runpod/run_demo.sh /workspace/input/excerpt_19646997.mp4 /workspace/input/segments.json
 #   checks the excerpt's checksum; at the end deletes the excerpt and every frame-level copy
 
 # laptop: copy outputs back, then clean the pod and terminate it

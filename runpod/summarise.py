@@ -72,6 +72,8 @@ def main() -> None:
     nframes = len(img)
     fresh = fresh_fits(img["parameters"]) if "parameters" in img else np.zeros(nframes, bool)
     any_cam = img["parameters"].apply(lambda p: isinstance(p, dict) and bool(p)).to_numpy() if "parameters" in img else fresh
+    frames_idx = img["frame"].to_numpy() if "frame" in img else np.arange(nframes)
+    pd.DataFrame({"frame": frames_idx, "fresh_fit": fresh, "any_camera": any_cam}).to_parquet(out / "frames.parquet")
 
     # tracks: one row per detection with a track id
     det = det[det["track_id"].notna()].copy()
