@@ -517,9 +517,9 @@ function loadMatch(id) {
     `<b>Clearances and blocks</b> depend on who actually touched the ball in a crowded box, which the nearest player often isn't: r ${fmt(by.clearances.r, 2)} and ${fmt(by.blocks.r, 2)}.`,
   ].map(x => `<li><p>${x}</p></li>`).join("");
 
-  tileRow("fp-tiles", [[`${PF.exact}/${PF.n}`, "fantasy totals exactly right"], [PF.mae.toFixed(2), "mean gap, points"], [fmt(PF.r, 2), "per-player r"],
-    [`${PF.defcon_both}/${PF.defcon_official}`, "official defensive bonuses also reached on derived counts"], [`${PF.without_defcon_exact}/${PF.n}`, "exact without the defensive and bonus points"]]);
-  $("fp-text").innerHTML = `<p>FPL-style points computed twice, from the official events and from tracking, with the official cards on both sides. What works carries the score: with the defensive-contribution bonus and the bonus points left out, ${PF.without_defcon_exact} of ${PF.n} totals match. ` +
+  tileRow("fp-tiles", [[`${PF.exact}/${PF.n}`, "fantasy totals exactly right"], [`${PF.defcon_both}/${PF.defcon_derived}`, "players who reached the defensive bonus were the right players"], [PF.mae.toFixed(2), "mean gap, points"], [fmt(PF.r, 2), "per-player r"],
+    [`${PF.without_defcon_exact}/${PF.n}`, "exact without the defensive and bonus points"]]);
+  $("fp-text").innerHTML = `<p><b>${PF.exact} of ${PF.n} fantasy totals are exactly right, but only ${PF.defcon_both} of the ${PF.defcon_derived} players who reached the defensive bonus were the right players.</b></p><p>FPL-style points computed twice, from the official events and from tracking, with the official cards on both sides. What works carries the score: with the defensive-contribution bonus and the bonus points left out, ${PF.without_defcon_exact} of ${PF.n} totals match. ` +
     `What doesn't decides the rest. Once the tackle and interception rules were learned from the DFL's labels, the defensive threshold is reached as often on derived counts as on official ones (${PF.defcon_derived} against ${PF.defcon_official} player-matches), but by different players: only ${PF.defcon_both} are the same. ` +
     `The counts were tuned to agree; the judgement of who defended wasn't recovered. A tracking-only fantasy score is as good as its goals and minutes, and no better than its defensive counts.</p>`;
 

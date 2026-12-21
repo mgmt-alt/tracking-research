@@ -88,12 +88,14 @@ Each cell is official · derived:
 
 ### Fantasy accuracy: the summary
 
+**159 of 218 fantasy totals are exactly right, but only 12 of the 27 players who reached the defensive bonus were the right players.**
+
 | | Result |
 |---|---|
 | Fantasy totals exactly right | 159 of 218 (mean gap 0.61 points, r 0.88) |
+| Players who reached the defensive bonus and were the right players | 12 of 27 |
 | Exactly right without the defensive and bonus points | 195 of 218 |
 | Defensive bonus reached, official · derived | 27 · 27 |
-| ...by the same player | 12 |
 
 - **Points are FPL-style,** computed twice: from the official events and from tracking. Cards can't be seen in tracking, so both sides use the official cards.
 - **What works carries the score.** With the defensive-contribution bonus and the bonus points left out, 195 of 218 totals match. The rest differ on assists (10 player-matches), saves (6) and goals conceded (5, all from the missed penalty).
