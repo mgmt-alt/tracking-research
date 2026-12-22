@@ -58,6 +58,9 @@ a { color: var(--plasma-3); }
 .legend i.slot { background: transparent; border: 1px dashed var(--mute); }
 .rows { display: grid; gap: 14px; }
 .verdict { margin: 0 0 18px; padding-left: 1.1em; } .verdict li { margin: 4px 0; }
+.means p { margin: 0 0 12px; }
+table.models th, table.models td { text-align: left; } table.models td:first-child { font-weight: 600; }
+.tscroll table.models { min-width: 0; } table.models td:last-child { width: 55%; }
 .row .lab { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; margin-bottom: 5px; }
 .row .lab b { font-weight: 700; color: var(--cryo); }
 .row .lab span { color: var(--mute); font-size: .8rem; text-align: right; }
@@ -133,6 +136,15 @@ footer { margin-top: 48px; font-size: .8rem; color: var(--mute); } footer p { co
     <figcaption><span class="tag">Best case, not typical</span> · Open-source models on 25 seconds of NPL NSW broadcast. This is the longest stretch where the pitch calibration holds; over the full four minutes the minimap is paused half the time.</figcaption>
   </figure>
 
+  <h2>What this means</h2>
+  <div class="means">
+    <p><b>Sample:</b> the NPL results come from four minutes of one match at one ground, against eight clips from different professional broadcasts. They show what happened on that footage, and other NPL grounds may differ.</p>
+    <p>On that sample, the open-source models struggled at the first step: working out where the camera is pointing on the pitch. They managed it on 43% of NPL frames and 95% of professional broadcast frames.</p>
+    <p>The likely causes are the camera and the ground. NPL cameras sit lower in the stand and pan and zoom more, so fewer pitch lines are in shot. NPL grounds also put more in view that isn't part of the match: substitutes along the sideline, spectators close to the pitch, and markings for other pitches. In this clip, a referee was tracked as a player and substitutes in bibs were picked up near the sideline. These are observations from the clip, not counted rates.</p>
+    <p>Shirt numbers and the ball were missed often on both kinds of footage, which points to the models.</p>
+    <p>For accurate per-player event data at NPL level, human annotation is still needed today. Accuracy is the constraint, not compute cost: defensive stats fell short even with complete professional tracking data. The four-minute sample was a budget choice for a personal project. The pipeline took about 23 GPU-minutes per minute of footage on one RTX 4090 (detection, calibration, tracking and shirt numbers; action spotting not included), measured on the professional clips without setup or crash restarts: an upper bound from an unoptimised research pipeline.</p>
+  </div>
+
   <h2>What automated data gets right</h2>
   <p id="right-text"></p>
   <div class="panel">
@@ -158,6 +170,14 @@ footer { margin-top: 48px; font-size: .8rem; color: var(--mute); } footer p { co
 
   <h2>Broadcast video</h2>
   <div id="video-text"></div>
+  <h3 style="margin:18px 0 8px">What each model does</h3>
+  <div class="tscroll"><table class="models"><tr><th>Step</th><th>Models tested</th><th>What it does</th></tr>
+    <tr><td>Detection</td><td>RF-DETR</td><td>Finds the players, referees and ball in each frame</td></tr>
+    <tr><td>Pitch calibration</td><td>PnLCalib, NBJW</td><td>Works out where the camera is pointing, so positions on screen can be placed on the pitch</td></tr>
+    <tr><td>Tracking</td><td>StrongSORT, BoT-SORT</td><td>Follows each player from frame to frame, so they keep the same identity</td></tr>
+    <tr><td>Shirt numbers</td><td>MMOCR, Qwen2.5-VL</td><td>Reads the number on each player's shirt, to link a track to a named player</td></tr>
+    <tr><td>Action spotting</td><td>T-DEED</td><td>Spots events such as passes, shots and goals</td></tr></table></div>
+  <p class="small mute" style="margin:8px 0 18px">Each step depends on the one before it, so a failure at calibration or tracking carries through to everything after.</p>
   <div class="panel">
     <div class="legend"><span><i style="background:var(--s-a)"></i>NPL broadcast</span><span><i style="background:var(--s-b)"></i>Professional (SoccerNet)</span><span><i style="background:var(--s-c)"></i>NPL, alternative model</span></div>
     <div class="rows" id="video-chart"></div>
@@ -317,12 +337,10 @@ $("gap-chart").innerHTML = I.gap.matches.map(r => `<div class="row">
 // --- 3. broadcast video
 // model comparison, 2026-12-22 (runpod/comparison-results.md; data/part2/compare/comparison.json)
 const CMP = { cal: [0.425, 0.95, 0.433], mmocr: [0.056, 0.069], qwen: [0.199, 0.286], ball: [0.545, 0.657], breaks: [26.2, 14.6, 34.2] };
-$("video-text").innerHTML = `<p>On four minutes of an NPL NSW broadcast (one camera in the stand, evening light), open-source models calibrate the pitch on ${pct(CMP.cal[0])} of frames, read a shirt number on ${pct(CMP.mmocr[0])} of tracks and don't spot the goal; the same models on professional footage show where that comes from.</p>
-  <ul class="verdict">
-    <li><b>Calibration: the footage.</b> ${pct(CMP.cal[1])} of professional frames against ${pct(CMP.cal[0])} on NPL, and a second model (NBJW) is no better on NPL.</li>
-    <li><b>Shirt numbers: the models.</b> MMOCR reads ${pct(CMP.mmocr[0])}–${pct(CMP.mmocr[1])} on both; a vision-language model reads three to four times as many.</li>
-    <li><b>Tracking: both.</b> Identities break ${CMP.breaks[0]} times per player-minute on NPL and ${CMP.breaks[1]} on professional footage; BoT-SORT is no better (${CMP.breaks[2]}).</li>
-    <li><b>Ball: mostly the models.</b> Detected in ${pct(CMP.ball[0])} of NPL frames and ${pct(CMP.ball[1])} of professional ones, finding 58% of labelled balls.</li></ul>`;
+$("video-text").innerHTML = `<p>On four minutes of one NPL match, against eight 30-second clips from different professional broadcasts, ` +
+  `calibration worked on ${pct(CMP.cal[0])} of NPL frames and ${pct(CMP.cal[1])} of professional ones, and a second model (NBJW) did no better on NPL: the footage is the likely cause. ` +
+  `Shirt numbers (MMOCR: ${pct(CMP.mmocr[0])} and ${pct(CMP.mmocr[1])} of tracks) and the ball (detected in ${pct(CMP.ball[0])} and ${pct(CMP.ball[1])} of frames) were missed often on both, which points to the models. ` +
+  `Tracking broke on both, more often on NPL (${CMP.breaks[0]} against ${CMP.breaks[1]} breaks per player-minute). Other NPL grounds may differ.</p>`;
 const VID = [["Pitch calibrated (fresh fit)", "PnLCalib · NBJW", [["PnLCalib", CMP.cal[0], "a"], ["PnLCalib", CMP.cal[1], "b"], ["NBJW", CMP.cal[2], "c"]]],
   ["Tracks with a shirt number", "MMOCR", [["MMOCR", CMP.mmocr[0], "a"], ["MMOCR", CMP.mmocr[1], "b"]]],
   ["Tracks with a shirt number", "Qwen2.5-VL-7B", [["Qwen2.5-VL-7B", CMP.qwen[0], "a"], ["Qwen2.5-VL-7B", CMP.qwen[1], "b"]],

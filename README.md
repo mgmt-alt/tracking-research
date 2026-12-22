@@ -14,6 +14,18 @@ Personal, non-commercial research. Football event data is rebuilt automatically,
 
 [Best-case clip](docs/part2/best_case_57-82s.mp4) (25 s, 5 MB): open-source models on NPL NSW broadcast. It's the longest stretch where the calibration holds, **not a typical one**; over the full four minutes the minimap is paused half the time.
 
+## What this means
+
+**Sample:** the NPL results come from four minutes of one match at one ground, against eight clips from different professional broadcasts. They show what happened on that footage, and other NPL grounds may differ.
+
+On that sample, the open-source models struggled at the first step: working out where the camera is pointing on the pitch. They managed it on 43% of NPL frames and 95% of professional broadcast frames.
+
+The likely causes are the camera and the ground. NPL cameras sit lower in the stand and pan and zoom more, so fewer pitch lines are in shot. NPL grounds also put more in view that isn't part of the match: substitutes along the sideline, spectators close to the pitch, and markings for other pitches. In this clip, a referee was tracked as a player and substitutes in bibs were picked up near the sideline. These are observations from the clip, not counted rates.
+
+Shirt numbers and the ball were missed often on both kinds of footage, which points to the models.
+
+For accurate per-player event data at NPL level, human annotation is still needed today. Accuracy is the constraint, not compute cost: defensive stats fell short even with complete professional tracking data. The four-minute sample was a budget choice for a personal project. The pipeline took about 23 GPU-minutes per minute of footage on one RTX 4090 (detection, calibration, tracking and shirt numbers; action spotting not included), measured on the professional clips without setup or crash restarts: an upper bound from an unoptimised research pipeline.
+
 ## What automated data gets right
 
 What's defined by the ball and the clock comes back almost exactly:
@@ -89,12 +101,17 @@ It ran on one RTX 4090 on RunPod: 5 hours, $4.48.
 
 ### Footage or models?
 
-The same pipeline ran on eight 30-second professional clips from the SoccerNet game-state validation set (scored against its ground truth; metrics only, no SoccerNet footage shown), and alternative models ran on the NPL excerpt.
+On four minutes of one NPL match, against eight 30-second clips from different professional broadcasts (the SoccerNet game-state validation set, scored against its ground truth; metrics only, no SoccerNet footage shown), calibration worked on 43% of NPL frames and 95% of professional ones, and a second model (NBJW) did no better on NPL: the footage is the likely cause. Shirt numbers (MMOCR: 6% and 7% of tracks) and the ball (detected in 55% and 66% of frames) were missed often on both, which points to the models. Tracking broke on both, more often on NPL (26.2 against 14.6 breaks per player-minute). Other NPL grounds may differ.
 
-- **Calibration: the footage.** 95% of professional frames against 43% on NPL, and a second model (NBJW) is no better on NPL.
-- **Shirt numbers: the models.** MMOCR reads 6–7% on both; a vision-language model reads three to four times as many.
-- **Tracking: both.** Identities break 26.2 times per player-minute on NPL and 14.6 on professional footage; BoT-SORT is no better (34.2).
-- **Ball: mostly the models.** Detected in 55% of NPL frames and 66% of professional ones, finding 58% of labelled balls.
+| Step | Models tested | What it does |
+|---|---|---|
+| Detection | RF-DETR | Finds the players, referees and ball in each frame |
+| Pitch calibration | PnLCalib, NBJW | Works out where the camera is pointing, so positions on screen can be placed on the pitch |
+| Tracking | StrongSORT, BoT-SORT | Follows each player from frame to frame, so they keep the same identity |
+| Shirt numbers | MMOCR, Qwen2.5-VL | Reads the number on each player's shirt, to link a track to a named player |
+| Action spotting | T-DEED | Spots events such as passes, shots and goals |
+
+Each step depends on the one before it, so a failure at calibration or tracking carries through to everything after.
 
 | Metric | NPL | Professional | NPL, alternative model |
 |---|---|---|---|
