@@ -205,7 +205,7 @@ Everything except RF-DETR comes from the SoccerNet game-state ecosystem (sn-game
 
 ### Bugs found and patched
 
-Six bugs had to be fixed before the pipeline would run on a 7,200-frame video. All were patched at run time, without forking either repo (`runpod/patches.py`, `runpod/tracklab_ext/trk_patches.py`, `runpod/setup.sh`). Issue drafts are in `runpod/issues/`.
+Six bugs had to be fixed before the pipeline would run on a 7,200-frame video. All were patched at run time, without forking either repo (`runpod/patches.py`, `runpod/tracklab_ext/trk_patches.py`, `runpod/setup.sh`). The drafts are in `runpod/issues/`; what was filed is listed under "Upstream contributions" below.
 
 | Repo | Bug | Effect |
 |---|---|---|
@@ -219,6 +219,19 @@ Six bugs had to be fixed before the pipeline would run on a 7,200-frame video. A
 Two other problems were worked around rather than diagnosed:
 - **tracklab's visualisation pool** hung after the pipeline finished, so tracklab's own video is switched off.
 - **MMOCR on every crop** would have taken about 80 minutes. It reads every tenth frame instead.
+
+### Upstream contributions
+
+The bugs above were reported upstream (2026-12-22):
+
+- **sn-gamestate**
+  - [#40](https://github.com/SoccerNet/sn-gamestate/pull/40), pull request: include `pnlcalib` in the calibration plugin's packages.
+  - [#41](https://github.com/SoccerNet/sn-gamestate/pull/41), pull request: treat a singular homography in PnLCalib as a failed fit instead of crashing.
+  - [Comment on #37](https://github.com/SoccerNet/sn-gamestate/pull/37#issuecomment-7942742670): confirms the existing `.iloc[0]` fix against a full run.
+- **tracklab**
+  - [#28](https://github.com/TrackingLaboratory/tracklab/pull/28), pull request: `VideoReader` reads frame `idx`, not `idx - 1`.
+  - [#29](https://github.com/TrackingLaboratory/tracklab/issues/29), issue: `VideoReader` reopens and seeks the video for every frame (patch included).
+  - [#30](https://github.com/TrackingLaboratory/tracklab/issues/30), issue: `merge_dataframes` is quadratic in the number of detections (patch included).
 
 ## Data and licences
 

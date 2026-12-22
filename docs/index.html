@@ -74,6 +74,7 @@ figcaption { font-size: .84rem; color: color-mix(in srgb, var(--cryo) 80%, trans
 figcaption b { color: var(--cryo); }
 .tag { font-family: var(--font-mono); font-weight: 800; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
 .tag.ok { color: var(--deimos); } .tag.no { color: var(--energy-3); }
+code { font-size: .88em; background: color-mix(in srgb, var(--cryo) 8%, transparent); padding: 1px 4px; border-radius: 3px; }
 video { width: 100%; border-radius: 4px; display: block; background: #000; }
 footer { margin-top: 64px; font-size: .82rem; color: var(--mute); }
 footer p { color: var(--mute); }
@@ -191,7 +192,7 @@ a { color: var(--plasma-3); }
     <tr><td>Ball</td><td style="text-align:left">Detected in 55% of frames.</td></tr>
     <tr><td>Ball actions</td><td style="text-align:left">40 above 0.3 confidence: 15 drives, 13 passes, 5 throw-ins, 2 headers, 2 balls out, 2 crosses and 1 high pass. <b>The goal and every shot were missed.</b></td></tr>
   </table>
-  <p class="mute" style="font-size:.8rem">One RTX 4090 on RunPod, 5 hours, $4.48. Six bugs in sn-gamestate and tracklab had to be fixed for it to run at all; they are listed in the README.</p></div>
+  <p class="mute" style="font-size:.8rem">One RTX 4090 on RunPod, 5 hours, $4.48. Six bugs in sn-gamestate and tracklab had to be fixed for it to run at all; see <a href="#upstream">Upstream contributions</a>.</p></div>
 
   <h3 style="margin-top:28px">Where it works</h3>
   <div class="grid figs" style="margin-top:12px">
@@ -218,6 +219,23 @@ a { color: var(--plasma-3); }
   <p class="mute" style="font-size:.8rem">Ellipses show the team side assigned by sn-gamestate (blue left, red right), with the shirt number where read and the track ID otherwise. The minimap below the players shows their pitch positions, and T-DEED's actions appear as captions.</p>
 
   <p><b>Taken together:</b> the open game-state models run on lower-league footage, and they look right in the stretches that resemble their training data. Across the whole excerpt, though, they produce fragmented identities, a pitch map half the time, few shirt numbers and no goal. Statistics that someone would rely on would need models fine-tuned on this kind of footage.</p>
+
+  <h3 id="upstream" style="margin-top:28px">Upstream contributions</h3>
+  <p>Six bugs in sn-gamestate and tracklab had to be fixed for this run. They were reported upstream on 2026-12-22:</p>
+  <ul>
+    <li><b>sn-gamestate</b>
+      <ul>
+        <li><a href="https://github.com/SoccerNet/sn-gamestate/pull/40">#40</a>, pull request: include <code>pnlcalib</code> in the calibration plugin's packages.</li>
+        <li><a href="https://github.com/SoccerNet/sn-gamestate/pull/41">#41</a>, pull request: treat a singular homography in PnLCalib as a failed fit instead of crashing.</li>
+        <li><a href="https://github.com/SoccerNet/sn-gamestate/pull/37#issuecomment-7942742670">Comment on #37</a>: confirms the existing <code>.iloc[0]</code> fix against a full run.</li>
+      </ul></li>
+    <li><b>tracklab</b>
+      <ul>
+        <li><a href="https://github.com/TrackingLaboratory/tracklab/pull/28">#28</a>, pull request: <code>VideoReader</code> reads frame <code>idx</code>, not <code>idx - 1</code>.</li>
+        <li><a href="https://github.com/TrackingLaboratory/tracklab/issues/29">#29</a>, issue: <code>VideoReader</code> reopens and seeks the video for every frame (patch included).</li>
+        <li><a href="https://github.com/TrackingLaboratory/tracklab/issues/30">#30</a>, issue: <code>merge_dataframes</code> is quadratic in the number of detections (patch included).</li>
+      </ul></li>
+  </ul>
 
   <footer>
     <p><b>Data:</b> Sportec Open DFL dataset, © Deutsche Fußball Liga (DFL), CC BY 4.0. Bassek, M., Rein, R., Weber, H. &amp; Memmert, D. (2025). An integrated dataset of spatiotemporal and event data in elite soccer. <i>Scientific Data</i> 12, 195. doi:10.1038/s41597-025-04505-y.</p>
@@ -424,7 +442,7 @@ function cards() {
 
 // one match: (re)draw every per-match section
 function render(data) {
-  stop(); D = data; history.replaceState(null, "", "#" + data.match.id); M = D.match; HOME = M.home; AWAY = M.away; team = HOME;
+  stop(); D = data; if (!location.hash || I.matches.some(m => "#" + m.id === location.hash)) history.replaceState(null, "", "#" + data.match.id); M = D.match; HOME = M.home; AWAY = M.away; team = HOME;
   COL = { [HOME]: "#008cff", [AWAY]: "#f23b27" }; SOFT = { [HOME]: "#4db2ff", [AWAY]: "#f98b7e" };
   [...$("match-seg").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.m === M.id));
 // header
