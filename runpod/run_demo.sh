@@ -7,8 +7,8 @@
 # close-ups, replays); the minimap pauses on those and when calibration lapses.
 #
 # Outputs in /workspace/output: rfdetr.parquet, state.pklz, tracks.parquet,
-# frames.parquet, actions.json, summary.json, minimap.json, demo.mp4,
-# gamestate_tracklab.mp4 (tracklab's own visualisation), versions.txt.
+# frames.parquet, actions.json, summary.json, minimap.json, demo.mp4, versions.txt.
+# tracklab's own visualisation is off: its render pool hangs, and render.py draws the demo.
 # The excerpt and every frame-level copy of it are deleted from the pod when the
 # run finishes; cleanup.sh removes the outputs after they're copied back.
 set -euo pipefail
@@ -27,17 +27,23 @@ log "1/5 RF-DETR large (COCO, off the shelf)"
 "$W/envs/rfdetr/bin/python" "$R/detect_rfdetr.py" "$IN" "$O/rfdetr.parquet" --size large --threshold 0.25
 
 log "2/5 game state: PnLCalib, PRTReid, StrongSORT, MMOCR on RF-DETR boxes"
+# tracklab seeks to every frame it reads, in every module; an all-keyframe copy makes seeks cheap
+ffmpeg -v error -y -i "$IN" -c:v libx264 -preset veryfast -crf 16 -g 1 -keyint_min 1 -vsync 0 -an "$W/work/excerpt_intra.mp4"
 cd "$W/repos/sn-gamestate"
-.venv/bin/tracklab -cn soccernet \
-  dataset=youtube dataset.video_path="$IN" dataset.dataset_path="$W/work/gs_dataset" \
-  dataset.eval_set=val dataset.nvid=-1 eval_tracking=False \
-  modules/bbox_detector=rfdetr_precomputed modules.bbox_detector.path="$O/rfdetr.parquet" \
-  modules/pitch=pnlcalib modules/calibration=pnlcalib \
-  visualization.video_fps="$FPS" \
-  state.save_file="$O/state.pklz" \
-  hydra.run.dir="$W/work/gamestate" \
-  "hydra.searchpath=[file://$R/configs]"
-GS_VIDEO=$(find "$W/work/gamestate" -name "*.mp4" | head -1)
+# Two runs, so a failure in the later modules doesn't repeat the hour of tracking.
+# The frame reader and merge are replaced from tracklab_ext (see rfdetr_precomputed.py).
+gs() {   # gs <pipeline> <state args...>
+  local pipe=$1; shift
+  .venv/bin/tracklab -cn soccernet \
+    dataset=youtube dataset.video_path="$W/work/excerpt_intra.mp4" dataset.dataset_path="$W/work/gs_dataset" \
+    dataset.eval_set=val dataset.nvid=-1 eval_tracking=False \
+    modules/bbox_detector=rfdetr_precomputed modules.bbox_detector.path="$O/rfdetr.parquet" \
+    modules.bbox_detector.batch_size=256 modules/pitch=pnlcalib modules/calibration=pnlcalib \
+    visualization.save_videos=False "pipeline=$pipe" "$@" \
+    hydra.run.dir="$W/work/gamestate_$RANDOM" "hydra.searchpath=[file://$R/configs]"
+}
+[ -f "$W/work/stage1.pklz" ] || gs "[bbox_detector,reid,track,pitch]" state.save_file="$W/work/stage1.pklz"
+gs "[calibration,jersey_number_detect,tracklet_agg,team,team_side]" state.load_file="$W/work/stage1.pklz" state.save_file="$O/state.pklz"
 
 log "3/5 T-DEED action spotting (25 fps, 796x448, as trained)"
 ffmpeg -v error -y -i "$IN" -vf "fps=25,scale=796:448" -an -c:v libx264 -crf 18 "$W/work/excerpt_25.mp4"
@@ -52,10 +58,9 @@ log "4/5 summary"
 log "5/5 render: players, minimap (paused off the main camera or without calibration), actions"
 cp "$SEG" "$O/segments.json"
 "$W/envs/rfdetr/bin/python" "$R/render.py" "$IN" "$O" --segments "$O/segments.json"
-ffmpeg -v error -y -i "$GS_VIDEO" -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p "$O/gamestate_tracklab.mp4"
 cp "$W/versions.txt" "$O/"
 
 log "deleting the excerpt and its frame-level copies from the pod"
-rm -f "$IN" "$IN.sha256" "$SEG" "$W/work/excerpt_25.mp4"
-rm -rf "$W/work/gamestate" "$W/repos/T-DEED/inference_output" "$W/repos/sn-gamestate/tmp"
+rm -f "$IN" "$IN.sha256" "$SEG" "$W/work/excerpt_25.mp4" "$W/work/excerpt_intra.mp4"
+rm -rf "$W"/work/gamestate_* "$W/work/stage1.pklz" "$W/repos/T-DEED/inference_output" "$W/repos/sn-gamestate/tmp"
 log "done: $(ls "$O")"

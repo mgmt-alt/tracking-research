@@ -1,6 +1,34 @@
 # Part 2 on RunPod: broadcast demo
 
-**Status: approved, not run.** Approved: one RTX 4090 pod, estimated $2–4, with a stop-and-report at $5.50, and only the excerpt uploaded and deleted at the end. It starts once the RunPod account is funded.
+**Status: run on 2026-12-22.** One RTX 4090, Secure Cloud on demand at $0.89/h, from 00:47:53 to 05:48:05 UTC. The cost was $4.48 (the account balance went from $10.00 to $5.52), against a stop at $5.50. Only the excerpt and `segments.json` were uploaded. Both were deleted from the pod after the run, and `cleanup.sh` found no footage left. The pod was then terminated and no longer appears in the account.
+
+### Results (`data/part2/output/summary.json`, `minimap.json`)
+
+| | Result |
+|---|---|
+| Frames with a fresh PnLCalib fit | 42%. Fits hold where the penalty-box lines are in view and mostly fail in midfield, where few lines show. |
+| Minimap | Live for 120 of 240 s. Paused 32% for calibration lapses and 18% for close-ups (the celebration). No camera cuts or replays. |
+| Tracks | 1,420 over 4 minutes (median 1.6 s, mean 4.8 s): StrongSORT fragments heavily on this camera |
+| Tracks with a shirt number | 6% (MMOCR read every tenth frame, see below) |
+| Ball detected (RF-DETR, COCO) | 55% of frames |
+| T-DEED actions (≥ 0.3) | 40: drives 15, passes 13, throw-ins 5, headers 2, outs 2, crosses 2, high pass 1. It spotted neither the goal nor any shot, and labelled the corner a throw-in: its SoccerNet Ball training doesn't carry over to this broadcast. |
+
+### What had to change to run (all in this folder)
+
+- **`pnlcalib` import:** sn-gamestate's calibration plugin leaves `pnlcalib` out of its packages, so its folder goes on the path (`setup.sh`).
+- **pyarrow:** the sn-gamestate environment needs it for the parquet hand-offs (`setup.sh`).
+- **`patches.py`, two sn-gamestate fixes:**
+  - `PnLCalib.process` read `metadatas["keypoints"][0]`, a label lookup that works only for frame 0.
+  - A singular homography stopped the whole run; it now counts as a failed fit.
+- **`tracklab_ext/trk_patches.py`, loaded in every tracklab process:**
+  - **Frame reader:** tracklab reopened and seeked the video for every frame, about 0.16 s each. It also seeked to idx − 1, so every image was the previous frame.
+  - **Detection merge:** quadratic in the number of detections (about 108,000 here).
+  - **MMOCR:** reads every tenth frame and people at least 60 px tall. Every crop would have taken 80 minutes and pushed the run past its cost limit.
+- **`run_demo.sh`:**
+  - **All-keyframe copy** of the excerpt for tracklab, so seeks are cheap.
+  - **Two tracklab runs,** with the state saved after the pitch-keypoint stage, so a later failure doesn't repeat the hour of tracking.
+  - **tracklab's own visualisation is off.** Its render pool hung, and `render.py` draws the demo.
+
 
 ## Match and excerpt
 
@@ -14,7 +42,6 @@
 | File | Contents |
 |---|---|
 | `demo.mp4` | `render.py`: player ellipses in team colours with shirt numbers where read (track IDs otherwise), a live minimap that pauses off the main camera or without calibration, and T-DEED's spotted actions as captions |
-| `gamestate_tracklab.mp4` | tracklab's own game-state visualisation, for comparison |
 | `minimap.json` | when and why the minimap was paused |
 | `summary.json` | frames with a fresh calibration fit (and with any camera at all, counting carried-over fits); track count and mean/median track length; share of tracks with a shirt number; roles; ball detection coverage; each team's share of the ball (nearest tracked player to RF-DETR's ball); spotted actions by type |
 | `tracks.parquet` | per detection: frame, track ID, box, pitch position (m), role, team, shirt number |

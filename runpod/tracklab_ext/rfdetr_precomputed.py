@@ -14,6 +14,7 @@ import pandas as pd
 from torch.utils.data.dataloader import default_collate
 
 from tracklab.pipeline import ImageLevelModule
+import trk_patches  # noqa: F401  frame reader, merge and MMOCR fixes (also loaded by tracking_research.pth)
 
 PERSON = 1
 

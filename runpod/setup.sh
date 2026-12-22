@@ -45,10 +45,12 @@ uv venv --python 3.9 .venv
 uv export --frozen --no-hashes --no-dev --no-emit-project --format requirements-txt > "$W/work/sngs-requirements.txt"
 uv pip install --python .venv/bin/python --no-deps -r "$W/work/sngs-requirements.txt"
 uv pip install --python .venv/bin/python --no-deps -e .
-uv pip install --python .venv/bin/python pip
+.venv/bin/python "$R/patches.py" .                                 # sn-gamestate fixes, see patches.py
+uv pip install --python .venv/bin/python pip "pyarrow<18"           # parquet hand-offs (detections, summary)
 .venv/bin/mim install "mmcv==2.0.1"                                      # per sn-gamestate README
 SP=$(.venv/bin/python -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
-printf '%s\n' "$R/tracklab_ext" > "$SP/tracking_research.pth"
+# plugins/calibration's pyproject leaves pnlcalib out of its packages, so its folder goes on the path
+printf '%s\n%s\n%s\n' "$R/tracklab_ext" "$W/repos/sn-gamestate/plugins/calibration" "import trk_patches" > "$SP/tracking_research.pth"
 .venv/bin/python - <<'EOF'
 import importlib.metadata as m
 import tracklab.wrappers, rfdetr_precomputed, sn_gamestate.calibration.pnlcalib, torch

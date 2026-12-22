@@ -133,7 +133,7 @@ def main() -> None:
                    "median_seconds": round(float(per_track["secs"].median()), 1),
                    "with_shirt_number_share": round(float(with_jn), 3)},
         "roles": tracks.drop_duplicates("track_id")["role"].value_counts().to_dict() if "role" in tracks else {},
-        "ball_detected_frame_share": round(ball_frames / max(nframes, 1), 3),
+        "ball_detected_frame_share": round(ball_frames / max(nframes, int(rf["frame"].max()) + 1, 1), 3),
         "possession_share_by_team_side": share,
         "actions": pd.Series([x["label"] for x in acts]).value_counts().to_dict() if acts else {},
         "action_threshold": MIN_CONF,
