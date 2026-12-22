@@ -1,8 +1,8 @@
 # Tracking sees three times the possession changes
 
-Personal, non-commercial research. How much of a football match's event data, and of the fantasy points built on it, can be rebuilt from player and ball positions alone? Part 1 answers that on the seven matches of the DFL's open tracking data. Part 2 (approved, not yet run) will try the same on broadcast video.
+Personal, non-commercial research. How much of a football match's event data, and of the fantasy points built on it, can be rebuilt from player and ball positions alone? Part 1 answers that on the seven matches of the DFL's open tracking data. Part 2 runs state-of-the-art open-source models on four minutes of lower-league broadcast footage.
 
-The results are on a static page: open `docs/index.html`. It reads `docs/data/`, so it works from disk, and `docs/index.html#J03WR9` opens a match directly.
+The results are on a static page: open `docs/index.html`, or the GitHub Pages site once it's enabled (see the end). It reads `docs/data/`, so it works from disk, and `docs/index.html#J03WR9` opens a match directly.
 
 ## Part 1: seven matches, tracking against official events
 
@@ -154,19 +154,71 @@ python pipeline/site.py         # page data for every finished match
 
 `data/` is never committed.
 
-## Part 2: broadcast demo (approved, not yet run)
+## Part 2: State-of-the-art open-source models on lower-league broadcast footage
 
-Pitch calibration, tracking, shirt numbers and action spotting on a 4-minute excerpt of one NPL NSW match: Manly United FC v St George City FA, around Manly's goal from a corner. It uses repos and trained weights from the SoccerNet ecosystem, with off-the-shelf RF-DETR as the detector:
+**Footage:** four minutes of NPL Men's NSW, Manly United FC v St George City FA, around Manly's goal from a corner (video 1:03:40–1:07:40, match clock 28:24–32:23). The broadcast is one camera in the stand, in evening light. Football NSW gave written permission for this use: a personal project, processing on a rented GPU server, and publishing a short clip. No SoccerNet video is used or shown.
 
-- **PnLCalib:** pitch calibration.
-- **TrackLab and sn-gamestate:** tracking, re-identification, teams, shirt numbers and the minimap.
-- **T-DEED:** action spotting.
+**Models:**
+- **Detection:** off-the-shelf RF-DETR large (COCO).
+- **Pitch calibration:** PnLCalib.
+- **Re-identification, team and role:** PRTReid.
+- **Tracking:** StrongSORT.
+- **Shirt numbers:** MMOCR.
+- **Ball actions:** T-DEED with its SoccerNet Ball checkpoint.
 
-It needs a GPU. The RunPod setup, the steps and the cost estimate are in `runpod/README.md`. The minimap pauses during close-ups, camera cuts, replays and calibration lapses. This broadcast turns out to be a single camera with no replays, so in practice the pauses are close-ups.
+Everything except RF-DETR comes from the SoccerNet game-state ecosystem (sn-gamestate on tracklab), trained on top-flight European broadcasts.
 
-**Footage:** Football NSW has given written permission for this use: a personal project, processing on a rented GPU server, and publishing a clip.
-- Only the 4-minute excerpt is uploaded to the server, without audio, and it's deleted from the server when the run finishes.
-- **No SoccerNet video is included anywhere:** only code and model weights are used, and the SoccerNet datasets are never downloaded.
+**Run:** one RTX 4090 on RunPod, 5 hours, **$4.48**, on 2026-12-22. The excerpt was deleted from the server afterwards and the pod terminated. Setup, steps and fixes are in `runpod/README.md`.
+
+### Results
+
+| What | Result on the 4-minute excerpt |
+|---|---|
+| Pitch calibration | A fresh fit on 42% of frames. It holds when the penalty box is in view and mostly fails in midfield. |
+| Minimap | Live for 120 of 240 s. Paused 32% of the time because calibration lapsed and 18% for close-ups. There are no camera cuts or replays in this broadcast. |
+| Tracking | 1,420 tracks, with about 15 people visible at a time. The median track lasts 1.6 s (mean 4.8 s), so identities break constantly. |
+| Shirt numbers | Read on 6% of tracks. MMOCR ran on every tenth frame to keep within the run's cost limit. |
+| Ball | Detected in 55% of frames (RF-DETR's COCO "sports ball"). |
+| Ball actions | 40 above 0.3 confidence: 15 drives, 13 passes, 5 throw-ins, 2 headers, 2 balls out, 2 crosses and 1 high pass. **The goal and every shot were missed.** |
+
+### Where it works
+
+| | |
+|---|---|
+| ![Penalty-box view, all players on the minimap](docs/part2/works_calibrated.jpg) | **29:24, penalty box in view.** The box lines give PnLCalib enough keypoints. Every player is tracked, coloured by team, and placed on the minimap. |
+| ![A pass spotted at 0.84](docs/part2/works_action.jpg) | **29:59, a pass spotted (0.84).** An open, ground-level pass in a wide shot is close to what T-DEED was trained on. |
+| ![The goal, all players tracked](docs/part2/works_goal.jpg) | **31:19, the goal.** In a crowded box, all players are detected and placed near the right goal on the minimap. The only failure is that T-DEED doesn't call it a goal. |
+
+### Where it fails
+
+| | |
+|---|---|
+| ![Centre circle in view, no calibration](docs/part2/fails_midfield.jpg) | **32:12, centre circle in view, no calibration.** The likely reason: a low stand camera sees only the circle and the halfway line, too few clean intersections for a keypoint model trained on higher top-flight camera positions. |
+| ![The corner called a throw-in](docs/part2/fails_corner.jpg) | **31:15, the corner called a throw-in (0.83).** The camera is panning fast past substitutes warming up in bibs. The likely reason: blur, an off-pitch scene and a ball in the air near the touchline look like a throw-in to T-DEED. The goal four seconds later isn't spotted at all. |
+| ![The referee drawn as a Manly player](docs/part2/fails_referee.jpg) | **28:26, the referee drawn as a Manly player.** The likely reason: PRTReid's role head was trained on top-flight referees and didn't recognise this one's lime kit. Classed as a player, he was then put into the team cluster nearer his colours. |
+
+### The best case: 25 seconds
+
+[`docs/part2/best_case_57-82s.mp4`](docs/part2/best_case_57-82s.mp4) (5 MB) is **the best stretch of the four minutes, not a typical one**: 0:57 to 1:22 of the excerpt, about 29:21–29:46 on the match clock. It's the longest run in which the calibration holds, with a fresh fit on 99% of frames, so the minimap stays live throughout. Elsewhere, half the time is paused. The full 4-minute render stays out of the repo.
+
+**Taken together:** the open game-state models run on lower-league footage, and they look right in the stretches that resemble their training data. Across the whole excerpt, though, they produce fragmented identities, a pitch map half the time, few shirt numbers and no goal. Statistics that someone would rely on would need models fine-tuned on this kind of footage.
+
+### Bugs found and patched
+
+Six bugs had to be fixed before the pipeline would run on a 7,200-frame video. All were patched at run time, without forking either repo (`runpod/patches.py`, `runpod/tracklab_ext/trk_patches.py`, `runpod/setup.sh`). Issue drafts are in `runpod/issues/`.
+
+| Repo | Bug | Effect |
+|---|---|---|
+| sn-gamestate | `plugins/calibration` packaging leaves out `pnlcalib` | `modules/calibration=pnlcalib` fails to import |
+| sn-gamestate | `PnLCalib.process` reads `metadatas["keypoints"][0]`, a label lookup | `KeyError: 0` when image ids are integers, as with `ExternalVideo`; already fixed in open PR #37 |
+| sn-gamestate | No handling of a singular homography in PnLCalib | `LinAlgError` ends the whole run |
+| tracklab | `VideoReader` seeks to `idx - 1` | Every image is the previous frame; frames 0 and 1 are both frame 0 |
+| tracklab | `VideoReader` reopens the video for every frame | About 0.16 s a frame on an all-keyframe file, far more on normal H.264; every module re-reads |
+| tracklab | `merge_dataframes` adds new rows one at a time | Quadratic in detections; the detector step stalls on long videos |
+
+Two other problems were worked around rather than diagnosed:
+- **tracklab's visualisation pool** hung after the pipeline finished, so tracklab's own video is switched off.
+- **MMOCR on every crop** would have taken about 80 minutes. It reads every tenth frame instead.
 
 ## Data and licences
 
@@ -207,3 +259,7 @@ The GPL code is run, not redistributed: this repo holds only scripts that call i
 **Footage:** NPL NSW broadcast footage supplied by Football NSW, used with its written permission for this personal project, for processing on a rented GPU server and for publishing a short clip.
 
 This is a personal, non-commercial research project, not affiliated with the DFL, Football NSW, the clubs or any fantasy game.
+
+## Publishing
+
+The page is static, and `docs/` is set up for GitHub Pages: there's a `.nojekyll` file, and every path is relative. After the first push, in the repository's **Settings → Pages**, choose **Deploy from a branch**, then branch `master` and folder `/docs`. The site is then at `https://<user>.github.io/<repo>/`.

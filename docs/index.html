@@ -68,6 +68,13 @@ svg text { font-family: var(--font-body); fill: var(--mute); font-size: 11px; }
        max-width: 260px; display: none; }
 canvas { width: 100%; height: auto; display: block; border-radius: 4px; }
 input[type=range] { width: 100%; accent-color: var(--plasma); }
+.figs { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+figure { margin: 0; } figure img { width: 100%; display: block; border-radius: 4px; }
+figcaption { font-size: .84rem; color: color-mix(in srgb, var(--cryo) 80%, transparent); margin-top: 8px; }
+figcaption b { color: var(--cryo); }
+.tag { font-family: var(--font-mono); font-weight: 800; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+.tag.ok { color: var(--deimos); } .tag.no { color: var(--energy-3); }
+video { width: 100%; border-radius: 4px; display: block; background: #000; }
 footer { margin-top: 64px; font-size: .82rem; color: var(--mute); }
 footer p { color: var(--mute); }
 a { color: var(--plasma-3); }
@@ -76,7 +83,7 @@ a { color: var(--plasma-3); }
 <body>
 <div id="tip"></div>
 <main>
-  <div class="kicker">Personal research · non-commercial · DFL open data</div>
+  <div class="kicker">Personal research · non-commercial · DFL open data · <a href="#part2">Part 2: broadcast footage ↓</a></div>
   <h1 id="title">Tracking sees three times the possession changes</h1>
   <p id="all-lede"></p>
   <div class="grid tiles" id="gap-tiles"></div>
@@ -164,10 +171,59 @@ a { color: var(--plasma-3); }
   <div class="seg" id="card-seg"></div>
   <div class="grid cards" id="cards"></div>
 
+  <h2 id="part2" style="margin-top:80px">State-of-the-art open-source models on lower-league broadcast footage</h2>
+  <p>Part 2 asks whether the open models behind this kind of analysis work on the video an NPL NSW club actually has: one camera, filmed from the stand, in evening light. They ran on four minutes of Manly United FC v St George City FA (NPL Men's NSW), around Manly's goal from a corner. The models:</p>
+  <ul>
+    <li><b>Detection:</b> off-the-shelf RF-DETR (COCO).</li>
+    <li><b>Pitch calibration:</b> PnLCalib.</li>
+    <li><b>Re-identification, team and role:</b> PRTReid.</li>
+    <li><b>Tracking:</b> StrongSORT.</li>
+    <li><b>Shirt numbers:</b> MMOCR.</li>
+    <li><b>Ball actions:</b> T-DEED, with its SoccerNet Ball checkpoint.</li>
+  </ul>
+  <p>Everything except RF-DETR comes from the SoccerNet game-state ecosystem, trained on top-flight European broadcasts. No SoccerNet video is used or shown.</p>
+  <div class="panel"><table>
+    <tr><th>What</th><th>Result on the 4-minute excerpt</th></tr>
+    <tr><td>Pitch calibration</td><td style="text-align:left">A fresh fit on 42% of frames. It holds when the penalty box is in view and mostly fails in midfield.</td></tr>
+    <tr><td>Minimap</td><td style="text-align:left">Live for 120 of 240 s. Paused 32% of the time because calibration lapsed and 18% for close-ups. There are no camera cuts or replays in this broadcast.</td></tr>
+    <tr><td>Tracking</td><td style="text-align:left">1,420 tracks, with about 15 people visible at a time. The median track lasts 1.6 s (mean 4.8 s), so identities break constantly.</td></tr>
+    <tr><td>Shirt numbers</td><td style="text-align:left">Read on 6% of tracks. MMOCR ran on every tenth frame to keep within the run's cost limit.</td></tr>
+    <tr><td>Ball</td><td style="text-align:left">Detected in 55% of frames.</td></tr>
+    <tr><td>Ball actions</td><td style="text-align:left">40 above 0.3 confidence: 15 drives, 13 passes, 5 throw-ins, 2 headers, 2 balls out, 2 crosses and 1 high pass. <b>The goal and every shot were missed.</b></td></tr>
+  </table>
+  <p class="mute" style="font-size:.8rem">One RTX 4090 on RunPod, 5 hours, $4.48. Six bugs in sn-gamestate and tracklab had to be fixed for it to run at all; they are listed in the README.</p></div>
+
+  <h3 style="margin-top:28px">Where it works</h3>
+  <div class="grid figs" style="margin-top:12px">
+    <figure><img src="part2/works_calibrated.jpg" alt="Penalty-box view with every player tracked and placed on the minimap" loading="lazy">
+      <figcaption><span class="tag ok">works</span> <b>29:24, penalty box in view.</b> The box lines give PnLCalib enough keypoints. Every player is tracked, coloured by team, and placed on the minimap.</figcaption></figure>
+    <figure><img src="part2/works_action.jpg" alt="A pass spotted with confidence 0.84 while the minimap is live" loading="lazy">
+      <figcaption><span class="tag ok">works</span> <b>29:59, a pass spotted (0.84).</b> An open, ground-level pass in a wide shot is close to what T-DEED was trained on.</figcaption></figure>
+    <figure><img src="part2/works_goal.jpg" alt="The moment of the goal with all players tracked" loading="lazy">
+      <figcaption><span class="tag ok">works</span> <b>31:19, the goal.</b> In a crowded box, all players are detected and placed near the right goal on the minimap. The only failure is that T-DEED doesn't call it a goal.</figcaption></figure>
+  </div>
+  <h3 style="margin-top:28px">Where it fails</h3>
+  <div class="grid figs" style="margin-top:12px">
+    <figure><img src="part2/fails_midfield.jpg" alt="Centre circle in view but the minimap is paused for lack of calibration" loading="lazy">
+      <figcaption><span class="tag no">fails</span> <b>32:12, centre circle in view, no calibration.</b> The likely reason: a low stand camera sees only the circle and the halfway line, too few clean intersections for a keypoint model trained on higher top-flight camera positions.</figcaption></figure>
+    <figure><img src="part2/fails_corner.jpg" alt="Blurred frame during the corner labelled as a throw-in" loading="lazy">
+      <figcaption><span class="tag no">fails</span> <b>31:15, the corner called a throw-in (0.83).</b> The camera is panning fast past substitutes warming up in bibs. The likely reason: blur, an off-pitch scene and a ball in the air near the touchline look like a throw-in to T-DEED. The goal four seconds later isn't spotted at all.</figcaption></figure>
+    <figure><img src="part2/fails_referee.jpg" alt="The referee drawn with the same colour as Manly players" loading="lazy">
+      <figcaption><span class="tag no">fails</span> <b>28:26, the referee drawn as a Manly player.</b> The likely reason: PRTReid's role head was trained on top-flight referees and didn't recognise this one's lime kit. Classed as a player, he was then put into the team cluster nearer his colours.</figcaption></figure>
+  </div>
+
+  <h3 style="margin-top:28px">The best case: 25 seconds</h3>
+  <p><b>This is the best stretch of the four minutes, not a typical one:</b> 0:57 to 1:22 of the excerpt (about 29:21–29:46 on the match clock). It's the longest run in which the calibration holds, with a fresh fit on 99% of frames, so the minimap stays live throughout. Elsewhere, half the time is paused.</p>
+  <video controls muted playsinline preload="metadata" src="part2/best_case_57-82s.mp4"></video>
+  <p class="mute" style="font-size:.8rem">Ellipses show the team side assigned by sn-gamestate (blue left, red right), with the shirt number where read and the track ID otherwise. The minimap below the players shows their pitch positions, and T-DEED's actions appear as captions.</p>
+
+  <p><b>Taken together:</b> the open game-state models run on lower-league footage, and they look right in the stretches that resemble their training data. Across the whole excerpt, though, they produce fragmented identities, a pitch map half the time, few shirt numbers and no goal. Statistics that someone would rely on would need models fine-tuned on this kind of footage.</p>
+
   <footer>
     <p><b>Data:</b> Sportec Open DFL dataset, © Deutsche Fußball Liga (DFL), CC BY 4.0. Bassek, M., Rein, R., Weber, H. &amp; Memmert, D. (2025). An integrated dataset of spatiotemporal and event data in elite soccer. <i>Scientific Data</i> 12, 195. doi:10.1038/s41597-025-04505-y.</p>
     <p><b>Libraries:</b> kloppy (BSD-3-Clause), socceraction (MIT), floodlight (MIT), databallpy (MIT). Methods: VAEP (Decroos et al. 2019), pitch control after Fernandez &amp; Born (2018), pressure after Andrienko et al. (2017).</p>
-    <p>Personal, non-commercial research. Not affiliated with the DFL, the clubs or any fantasy game. Method and caveats: README.</p>
+    <p><b>Part 2 footage:</b> NPL Men's NSW broadcast supplied by Football NSW, used with its written permission for this personal project, for processing on a rented GPU server, and for publishing a short clip. <b>Models:</b> RF-DETR (Apache-2.0), sn-gamestate (GPL-3.0), tracklab (MIT), PnLCalib (GPL-2.0-or-later), PRTReid and BPBReID (Hippocratic License 3.0), MMOCR (Apache-2.0), T-DEED (GPL-3.0), ultralytics (AGPL-3.0, installed as a dependency; its detector isn't used). The SoccerNet-trained weights are for research only.</p>
+    <p>Personal, non-commercial research. Not affiliated with the DFL, Football NSW, the clubs or any fantasy game. Method and caveats: README.</p>
   </footer>
 </main>
 <script src="data/index.js"></script>
