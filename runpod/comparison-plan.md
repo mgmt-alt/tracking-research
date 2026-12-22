@@ -1,4 +1,6 @@
-# Part 2 model comparison: plan (not run)
+# Part 2 model comparison: plan
+
+Run on 2026-12-22 with the cheapest set below: results in [`comparison-results.md`](comparison-results.md).
 
 **Question:** is the gap on the NPL excerpt caused by the footage (one low stand camera, evening light, lower-league kits), or by the models?
 
@@ -6,7 +8,6 @@
 - **A control:** run the same pipeline on professional footage. If the numbers jump, the footage is the cause.
 - **One alternative per weak stage on the NPL excerpt:** if those numbers jump, the models are the cause.
 
-Nothing is rented until this plan is approved.
 
 ## Metrics (as in the first run)
 

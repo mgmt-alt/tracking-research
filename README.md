@@ -69,7 +69,7 @@ The footage is four minutes of an NPL NSW broadcast: one camera in the stand, ev
 - read a shirt number on **6%** of tracks
 - don't spot the goal
 
-Tracks last a median 1.6 s. A [planned comparison](runpod/comparison-plan.md) will test whether the gap comes from the footage or the models. It runs the same pipeline on professional SoccerNet clips, and alternative models on this footage.
+Tracks last a median 1.6 s.
 
 | What | NPL NSW broadcast (this run) |
 |---|---|
@@ -86,6 +86,27 @@ The models:
 - **Actions:** T-DEED with its SoccerNet Ball checkpoint.
 
 It ran on one RTX 4090 on RunPod: 5 hours, $4.48.
+
+### Footage or models?
+
+The same pipeline ran on eight 30-second professional clips from the SoccerNet game-state validation set (scored against its ground truth; metrics only, no SoccerNet footage shown), and alternative models ran on the NPL excerpt.
+
+- **Calibration: the footage.** 95% of professional frames against 43% on NPL, and a second model (NBJW) is no better on NPL.
+- **Shirt numbers: the models.** MMOCR reads 6–7% on both; a vision-language model reads three to four times as many.
+- **Tracking: both.** Identities break 26.2 times per player-minute on NPL and 14.6 on professional footage; BoT-SORT is no better (34.2).
+- **Ball: mostly the models.** Detected in 55% of NPL frames and 66% of professional ones, finding 58% of labelled balls.
+
+| Metric | NPL | Professional | NPL, alternative model |
+|---|---|---|---|
+| Calibration, fresh fit | 42.5% (PnLCalib) | **95.0%** (PnLCalib) | 43.3% (NBJW) |
+| Tracks per player-minute (identity breaks) | 26.2 (StrongSORT) | **14.6** (StrongSORT) | 34.2 (BoT-SORT) |
+| Tracks with a shirt number, MMOCR | 5.6% | 6.9% (52% right) | |
+| Tracks with a shirt number, Qwen2.5-VL-7B | 19.9% | 28.6% | |
+| Ball detected | 54.5% | 65.7% (58% of labelled balls) | |
+
+Qwen2.5-VL-7B's readings were 57% right on professional footage. Its "10" readings are discarded (8 of 200 were right), and its accuracy on NPL footage is unknown, as there's no ground truth for it.
+
+One RTX 4090, $3.69; details in [`runpod/comparison-results.md`](runpod/comparison-results.md).
 
 ---
 
@@ -186,7 +207,7 @@ python pipeline/site.py         # page data
 - **Actions:** T-DEED on a 25 fps copy.
 - **Rendering:** the demo is drawn by `runpod/render.py`. It pauses the minimap during close-ups, camera cuts, replays and calibration lapses.
 
-**Model comparison:** planned, not run. See [`runpod/comparison-plan.md`](runpod/comparison-plan.md).
+**Model comparison:** run on 2026-12-22; see [`runpod/comparison-results.md`](runpod/comparison-results.md) and the plan in [`runpod/comparison-plan.md`](runpod/comparison-plan.md).
 
 **Bugs found and patched.** Six had to be fixed before the pipeline would run on a 7,200-frame video:
 - **sn-gamestate:**

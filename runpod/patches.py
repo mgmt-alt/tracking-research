@@ -31,3 +31,27 @@ if "import numpy as np" not in s:
     s = "import numpy as np\n" + s
 p.write_text(s, encoding="utf-8")
 print("patched", p)
+
+# 3. NBJW_Calib.process has the same label lookup (metadatas["keypoints"][0]) and no guard
+#    against a failed homography. It also reads only the first frame of each batch, so it
+#    is run with modules.calibration.batch_size=1 (run_compare.sh).
+p = root / "sn_gamestate/calibration/nbjw_calib.py"
+s = p.read_text(encoding="utf-8")
+s = s.replace('predictions = metadatas["keypoints"][0]', 'predictions = metadatas["keypoints"].iloc[0]')
+old = ("        self.cam.update(predictions)\n"
+       "        h = self.cam.get_homography_from_ground_plane(use_ransac=50, inverse=True)\n")
+new = ("        try:\n"
+       "            self.cam.update(predictions)\n"
+       "            h = self.cam.get_homography_from_ground_plane(use_ransac=50, inverse=True)\n"
+       "            voted = self.cam.heuristic_voting()[\"cam_params\"] if h is not None else None\n"
+       "        except (np.linalg.LinAlgError, ValueError, TypeError):     # a failed fit\n"
+       "            h, voted = None, None\n")
+if "voted = self.cam.heuristic_voting()" not in s:
+    assert s.count(old) == 1, "NBJW_Calib.process changed upstream; check the patch"
+    s = s.replace(old, new)
+    s = s.replace('camera_predictions = self.cam.heuristic_voting()["cam_params"]', "camera_predictions = voted")
+    s = s.replace("camera_predictions = self.cam.heuristic_voting()['cam_params']", "camera_predictions = voted")
+if "import numpy as np" not in s:
+    s = "import numpy as np\n" + s
+p.write_text(s, encoding="utf-8")
+print("patched", p)
