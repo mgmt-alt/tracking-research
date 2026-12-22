@@ -100,13 +100,6 @@ def build(match: str) -> tuple[dict, pd.DataFrame, dict]:
     cbi_o = played[["clearances_official", "blocks_official", "interceptions_official"]].sum(axis=1)
     cbi_d = played[["clearances_derived", "blocks_derived", "interceptions_derived"]].sum(axis=1)
 
-    fp_o, fp_d = played["fp_total_official"].fillna(0), played["fp_total_derived"].fillna(0)
-    fantasy = {"exact": int((fp_o == fp_d).sum()), "n": int(len(played)), "mae": round(float((fp_o - fp_d).abs().mean()), 2),
-               "r": r(fp_o, fp_d), "defcon_official": int((played["fp_defcon_official"] > 0).sum()),
-               "defcon_derived": int((played["fp_defcon_derived"] > 0).sum()),
-               "without_defcon_exact": int(((fp_o - played["fp_defcon_official"].fillna(0) - played["fp_bonus_official"].fillna(0))
-                                            == (fp_d - played["fp_defcon_derived"].fillna(0) - played["fp_bonus_derived"].fillna(0))).sum())}
-
     mins_close = int(((played["mins_official"] - played["mins_derived"]).abs() <= 1).sum())
     og, dg = goals["official"], goals["derived"]
     tiles = {"goals": [len(dg), len(og)],
@@ -126,9 +119,6 @@ def build(match: str) -> tuple[dict, pd.DataFrame, dict]:
                       "km": round(float(g("distance")) / 1000, 2), "hsr": int(round(g("hsr"))), "sprints": int(g("sprints")),
                       "top": round(float(g("top_speed")), 1),
                       "vaep": [round(float(x.vaep_official), 2), round(float(x.vaep_derived), 2)],
-                      "fp": [int(g("fp_total_official")), int(g("fp_total_derived"))],
-                      "fp_parts": {k: [int(g(f"fp_{k}_official")), int(g(f"fp_{k}_derived"))]
-                                   for k in ("minutes", "goals", "assists", "clean_sheet", "saves", "conceded", "defcon", "cards", "bonus")},
                       "stats": {s: [int(getattr(x, f"{s}_official")), int(getattr(x, f"{s}_derived"))] for s in DEF + ["passes", "shots", "saves"]},
                       "goals": [int(x.goals_official), int(x.goals_derived)], "assists": [int(x.assists_official), int(x.assists_derived)]})
 
@@ -137,7 +127,7 @@ def build(match: str) -> tuple[dict, pd.DataFrame, dict]:
     data = {"match": {"id": match, "home": home, "away": teams[1], "date": mi["date"], "competition": mi["competition"],
                       "short": {t: SHORT.get(t, t) for t in teams},
                       "score": [sum(1 for g in og if g["team"] == home), sum(1 for g in og if g["team"] == teams[1])]},
-            "tiles": tiles, "fantasy": fantasy, "cards": cards, "networks": networks, "defence": defence,
+            "tiles": tiles, "cards": cards, "networks": networks, "defence": defence,
             "goals": [{"scorer": names.get(g["player"]), "assist": names.get(g.get("assist")), "team": g["team"], "penalty": bool(g.get("penalty")),
                        "period": g["period"], "t": g["t"]} for g in og],
             "space": {**{k: space[k] for k in ("grid", "mean_pc", "share_per_minute", "home")},
@@ -161,19 +151,12 @@ def pooled(rows: pd.DataFrame, ems: list[dict], datas: list[dict]) -> dict:
                                "r": r(rows[f"{st}_official"], rows[f"{st}_derived"]),
                                "precision": round(tp / pred, 3) if pred else None, "recall": round(tp / ref, 3) if ref else None})
     cbi = lambda side: rows[[f"clearances_{side}", "blocks_{side}".format(side=side), f"interceptions_{side}"]].sum(axis=1)
-    fo, fd = rows["fp_total_official"].fillna(0), rows["fp_total_derived"].fillna(0)
     t = lambda k, i: sum(d["tiles"][k][i] for d in datas)
     out["tiles"] = {"matches": len(datas), "players": int(len(rows)),
                     "goals": [t("goals", 0), t("goals", 1)], "scorers": [t("scorers", 0), t("scorers", 1)],
                     "assists": [t("assists", 0), t("assists", 1)], "minutes": [t("minutes", 0), t("minutes", 1)],
                     "passes_r": r(rows["passes_official"], rows["passes_derived"]), "cbi_r": r(cbi("official"), cbi("derived")),
                     "vaep_r": r(rows["vaep_official"], rows["vaep_derived"])}
-    out["fantasy"] = {"exact": int((fo == fd).sum()), "n": int(len(rows)), "mae": round(float((fo - fd).abs().mean()), 2), "r": r(fo, fd),
-                      "defcon_official": int((rows["fp_defcon_official"] > 0).sum()),
-                      "defcon_derived": int((rows["fp_defcon_derived"] > 0).sum()),
-                      "defcon_both": int(((rows["fp_defcon_official"] > 0) & (rows["fp_defcon_derived"] > 0)).sum()),
-                      "without_defcon_exact": int(((fo - rows["fp_defcon_official"].fillna(0) - rows["fp_bonus_official"].fillna(0))
-                                                   == (fd - rows["fp_defcon_derived"].fillna(0) - rows["fp_bonus_derived"].fillna(0))).sum())}
     # the headline: possession changes tracking sees against DFL's defensive gain events
     # (analysis/gains.py labels each tracked gain with the gaining player's DFL event within 2 s)
     g = pd.read_parquet("data/work/gains.parquet")
@@ -191,9 +174,26 @@ def pooled(rows: pd.DataFrame, ems: list[dict], datas: list[dict]) -> dict:
     tot["ratio"] = round(tot["tracked"] / tot["dfl_events"], 2)
     tot["with_event_share"] = round(1 - tot["split"]["none"] / tot["tracked"], 3)
     out["gap"] = {"matches": gap, "total": tot}
+    # what automated data gets right: per stat, automated against official
+    dd = {x["stat"]: x for x in out["defence"]}
+    T = out["tiles"]
+    acc = [{"stat": "goals", "official": int(rows["goals_official"].sum()), "derived": int(rows["goals_derived"].sum()),
+            "r": r(rows["goals_official"], rows["goals_derived"]), "match": round(T["scorers"][0] / T["scorers"][1], 3),
+            "match_note": f"{T['scorers'][0]} of {T['scorers'][1]} found with the right scorer"},
+           {"stat": "minutes", "official": None, "derived": None,
+            "r": r(rows["mins_official"], rows["mins_derived"]), "match": round(T["minutes"][0] / T["minutes"][1], 3),
+            "match_note": f"{T['minutes'][0]} of {T['minutes'][1]} players within 1 minute"},
+           {"stat": "assists", "official": int(rows["assists_official"].sum()), "derived": int(rows["assists_derived"].sum()),
+            "r": r(rows["assists_official"], rows["assists_derived"]), "match": round(T["assists"][0] / T["assists"][1], 3),
+            "match_note": f"{T['assists'][0]} of {T['assists'][1]} right"}]
+    for st in ["passes", "shots", "tackles", "interceptions", "recoveries", "clearances", "blocks"]:
+        x = dd[st]
+        acc.append({"stat": st, "official": x["official"], "derived": x["derived"], "r": x["r"], "match": x["recall"],
+                    "match_note": "official events matched by the same player within 2 s"})
+    out["accuracy"] = acc
     out["matches"] = [{"id": d["match"]["id"], "home": d["match"]["home"], "away": d["match"]["away"], "short": d["match"]["short"],
                        "score": d["match"]["score"], "date": d["match"]["date"], "competition": d["match"]["competition"],
-                       "tiles": {k: v for k, v in d["tiles"].items() if k != "offsets"}, "fantasy": d["fantasy"]} for d in datas]
+                       "tiles": {k: v for k, v in d["tiles"].items() if k != "offsets"}} for d in datas]
     return out
 
 
@@ -206,10 +206,10 @@ def main(matches: list[str]) -> None:
         (out / f"{m}.js").write_text("window.MATCHES = window.MATCHES || {}; window.MATCHES[" + json.dumps(m) + "] = "
                                      + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
         datas.append(data); rows.append(played); ems.append(em)
-        print(m, json.dumps({"tiles": data["tiles"], "fantasy": data["fantasy"]}, default=str, ensure_ascii=False))
+        print(m, json.dumps({"tiles": data["tiles"]}, default=str, ensure_ascii=False))
     P = pooled(pd.concat(rows, ignore_index=True), ems, datas)
     (out / "index.js").write_text("window.INDEX = " + json.dumps(P, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
-    print(json.dumps({"tiles": P["tiles"], "fantasy": P["fantasy"]}, indent=1, default=str))
+    print(json.dumps({"tiles": P["tiles"], "accuracy": P["accuracy"]}, indent=1, default=str))
     print(pd.DataFrame(P["defence"]).to_string(index=False))
     print({p.name: p.stat().st_size // 1024 for p in out.glob("*.js")})
 

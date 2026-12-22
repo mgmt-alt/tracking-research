@@ -6,7 +6,7 @@
 
 | | Result |
 |---|---|
-| Frames with a fresh PnLCalib fit | 42%. Fits hold where the penalty-box lines are in view and mostly fail in midfield, where few lines show. |
+| Frames with a fresh PnLCalib fit | 43% (3,063 of 7,200 frames). Fits hold where the penalty-box lines are in view and mostly fail in midfield, where few lines show. |
 | Minimap | Live for 120 of 240 s. Paused 32% for calibration lapses and 18% for close-ups (the celebration). No camera cuts or replays. |
 | Tracks | 1,420 over 4 minutes (median 1.6 s, mean 4.8 s): StrongSORT fragments heavily on this camera |
 | Tracks with a shirt number | 6% (MMOCR read every tenth frame, see below) |

@@ -3,612 +3,453 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tracking sees three times the possession changes: seven DFL matches</title>
+<title>How close does automated data get to the actual match data?</title>
+<meta name="description" content="Personal research: football event data rebuilt from tracking and broadcast video, checked against the official data.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Doto:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root {
-  --ion: #00010a; --gnd-2: #0a0c16; --ion-50: #151726; --ion-70: #0b0d18;
-  --cryo: #f5fbff; --mute: #7d8494; --rule: #22263a;
+  --ion: #00010a; --gnd-2: #0a0c16; --ion-50: #151726; --rule: #22263a;
+  --cryo: #f5fbff; --ink-2: #c9ced8; --mute: #7d8494;
   --plasma: #008cff; --plasma-3: #4db2ff; --energy: #f23b27; --energy-3: #f98b7e; --photon: #f2d827; --deimos: #41f2f0;
-  --home: var(--plasma); --away: var(--energy);
+  --s-a: #22a7a5; --s-b: #9a6ae6; --s-c: #b89a00; --s-none: #3a3f52;
   --font-body: "Archivo", system-ui, sans-serif; --font-mono: "Doto", ui-monospace, monospace;
 }
 * { box-sizing: border-box; }
-html { background: var(--ion); color: var(--cryo); }
-body {
-  margin: 0; font-family: var(--font-body); font-variation-settings: "wdth" 112; line-height: 1.5;
-  background: radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--plasma) 14%, transparent), transparent 60%), var(--ion);
-}
-main { max-width: 1160px; margin: 0 auto; padding: 32px 20px 80px; }
-h1, h2, h3 { font-variation-settings: "wdth" 125; font-weight: 800; letter-spacing: -0.01em; margin: 0; }
-h1 { font-size: clamp(1.9rem, 4.6vw, 3.3rem); line-height: 1.02; text-transform: uppercase; }
-h2 { font-size: clamp(1.25rem, 2.4vw, 1.7rem); text-transform: uppercase; margin-top: 56px; }
-h3 { font-size: 1rem; text-transform: uppercase; }
-p { max-width: 74ch; color: color-mix(in srgb, var(--cryo) 86%, transparent); }
-.kicker { font-family: var(--font-mono); font-weight: 800; color: var(--plasma-3); letter-spacing: .06em; font-size: .8rem; text-transform: uppercase; }
+html { background: var(--ion); color: var(--cryo); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font-body); font-variation-settings: "wdth" 108; font-size: 16px; line-height: 1.55;
+  background: radial-gradient(140% 50% at 50% -10%, color-mix(in srgb, var(--plasma) 13%, transparent), transparent 60%), var(--ion); }
+main { max-width: 860px; margin: 0 auto; padding: 28px 18px 72px; }
+h1, h2, h3 { font-variation-settings: "wdth" 125; font-weight: 800; letter-spacing: -0.01em; margin: 0; line-height: 1.08; }
+h1 { font-size: clamp(1.75rem, 7vw, 3rem); text-transform: uppercase; }
+h2 { font-size: clamp(1.2rem, 4.6vw, 1.6rem); text-transform: uppercase; margin: 56px 0 12px; }
+h3 { font-size: 1rem; text-transform: uppercase; margin: 0 0 10px; }
+p { margin: 0 0 14px; color: var(--ink-2); max-width: 68ch; }
+p b { color: var(--cryo); }
+a { color: var(--plasma-3); }
+.kicker { font-family: var(--font-mono); font-weight: 800; color: var(--plasma-3); letter-spacing: .06em; font-size: .74rem; text-transform: uppercase; margin-bottom: 14px; }
+.lede { font-size: 1.05rem; margin-top: 14px; }
 .mono { font-family: var(--font-mono); font-weight: 800; font-variant-numeric: tabular-nums; }
 .mute { color: var(--mute); }
-.home { color: var(--plasma-3); } .away { color: var(--energy-3); }
-.note { border-left: 2px solid var(--photon); padding: 6px 12px; color: color-mix(in srgb, var(--cryo) 80%, transparent); max-width: 80ch; }
+.small { font-size: .82rem; }
 .panel { background: linear-gradient(180deg, color-mix(in srgb, var(--plasma) 6%, transparent), transparent 70%), var(--gnd-2);
-         border: 1px solid color-mix(in srgb, var(--cryo) 11%, transparent); border-radius: 6px; padding: 16px; }
-.grid { display: grid; gap: 14px; }
-.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 24px; }
-.tile .v { font-family: var(--font-mono); font-weight: 800; font-size: 2.1rem; line-height: 1.1; }
-.tile .l { font-size: .82rem; color: var(--mute); }
-.two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
-.three { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-table { border-collapse: collapse; width: 100%; font-size: .88rem; }
-th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+  border: 1px solid color-mix(in srgb, var(--cryo) 11%, transparent); border-radius: 8px; padding: 16px; }
+
+/* headline numbers */
+.heads { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 22px 0; }
+.head { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: center; padding: 14px 16px; }
+.head .v { font-family: var(--font-mono); font-weight: 800; font-size: 2rem; line-height: 1; min-width: 4.2ch; }
+.head .l { font-size: .9rem; color: var(--ink-2); line-height: 1.35; }
+@media (min-width: 680px) {
+  .heads { grid-template-columns: repeat(3, 1fr); }
+  .head { grid-template-columns: 1fr; align-items: start; }
+  .head .v { font-size: 2.3rem; }
+}
+.clip { margin: 4px 0 0; }
+.clip video { width: 100%; display: block; border-radius: 8px; background: #000; }
+.clip figcaption { font-size: .84rem; color: var(--mute); margin-top: 8px; }
+.tag { font-family: var(--font-mono); font-weight: 800; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--photon); }
+
+/* charts built from HTML so text stays readable on phones */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; color: var(--mute); margin: 0 0 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend i.tick { width: 2px; height: 12px; border-radius: 0; background: var(--cryo); }
+.legend i.slot { background: transparent; border: 1px dashed var(--mute); }
+.rows { display: grid; gap: 14px; }
+.row .lab { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; margin-bottom: 5px; }
+.row .lab b { font-weight: 700; color: var(--cryo); }
+.row .lab span { color: var(--mute); font-size: .8rem; text-align: right; }
+.bar { position: relative; height: 12px; background: color-mix(in srgb, var(--cryo) 6%, transparent); border-radius: 2px; margin: 3px 0; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.bar .val { position: absolute; top: -1px; font-size: .74rem; line-height: 14px; color: var(--ink-2); padding-left: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bar.slot { background: transparent; border: 1px dashed color-mix(in srgb, var(--mute) 70%, transparent); }
+.bar.slot .val { color: var(--mute); }
+.stack { display: flex; height: 16px; gap: 2px; position: relative; }
+.stack span { height: 100%; }
+.stack span:first-child { border-radius: 2px 0 0 2px; } .stack span:last-child { border-radius: 0 2px 2px 0; }
+.stack .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--cryo); }
+.scale { display: flex; justify-content: space-between; font-size: .72rem; color: var(--mute); margin-top: 8px; }
+.split { height: 1px; background: var(--rule); margin: 4px 0; }
+
+/* collapsibles */
+details.more { border-top: 1px solid var(--rule); }
+details.more:last-of-type { border-bottom: 1px solid var(--rule); }
+details.more > summary { list-style: none; cursor: pointer; padding: 16px 2px; display: flex; justify-content: space-between; align-items: center;
+  font-variation-settings: "wdth" 120; font-weight: 700; text-transform: uppercase; font-size: .92rem; letter-spacing: .01em; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: "+"; font-family: var(--font-mono); color: var(--plasma-3); font-size: 1.2rem; }
+details.more[open] > summary::after { content: "–"; }
+details.more > .body { padding: 2px 0 22px; }
+.more-wrap { margin-top: 56px; }
+
+table { border-collapse: collapse; width: 100%; font-size: .84rem; }
+th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; vertical-align: top; }
 th:first-child, td:first-child { text-align: left; }
-th { color: var(--mute); font-weight: 600; font-size: .78rem; text-transform: uppercase; }
-details { margin-top: 8px; } summary { cursor: pointer; color: var(--mute); font-size: .85rem; }
-.seg { display: inline-flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
-.seg button { font: inherit; font-size: .85rem; color: var(--cryo); background: color-mix(in srgb, var(--gnd-2) 60%, transparent);
-  border: 1px solid color-mix(in srgb, var(--cryo) 14%, transparent); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
-.seg button[aria-pressed="true"] { border-color: var(--plasma); background: color-mix(in srgb, var(--plasma) 14%, transparent); }
-.cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-.card { border-top: 2px solid var(--club); }
+th { color: var(--mute); font-weight: 600; font-size: .72rem; text-transform: uppercase; }
+.tscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 18px; }
+.tscroll table { min-width: 520px; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 14px; }
+.seg button { font: inherit; font-size: .82rem; color: var(--cryo); background: color-mix(in srgb, var(--gnd-2) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cryo) 14%, transparent); border-radius: 6px; padding: 7px 11px; cursor: pointer; }
+.seg button[aria-pressed="true"] { border-color: var(--plasma); background: color-mix(in srgb, var(--plasma) 16%, transparent); }
+.grid { display: grid; gap: 12px; }
+.g2 { grid-template-columns: 1fr; } .g3 { grid-template-columns: 1fr; }
+@media (min-width: 680px) { .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } }
+figure { margin: 0; } figure img { width: 100%; display: block; border-radius: 6px; }
+figcaption { font-size: .84rem; color: var(--ink-2); margin-top: 8px; }
+.ok { color: var(--deimos); } .no { color: var(--energy-3); }
+.cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.card { border-top: 2px solid var(--club); padding: 12px 14px; }
 .card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.card .num { font-family: var(--font-mono); font-weight: 800; font-size: 1.6rem; color: var(--club); }
-.card .nm { font-weight: 700; font-variation-settings: "wdth" 118; }
-.card dl { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 10px; margin: 10px 0 0; font-size: .82rem; }
-.card dt { color: var(--mute); } .card .row { grid-column: 1 / -1; display: flex; justify-content: space-between; margin-top: 6px; } .card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.card .hd { color: var(--mute); font-size: .7rem; text-transform: uppercase; }
+.card .num { font-family: var(--font-mono); font-weight: 800; font-size: 1.4rem; color: var(--club); }
+.card .nm { font-weight: 700; }
+.card dl { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 10px; margin: 8px 0 0; font-size: .8rem; }
+.card dt { color: var(--mute); } .card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.card .hd { grid-column: 1 / -1; display: flex; justify-content: space-between; color: var(--mute); font-size: .68rem; text-transform: uppercase; margin-top: 6px; }
 .diff { color: var(--photon); font-weight: 700; }
-.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82rem; color: var(--mute); margin: 6px 0; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
-.ramp { height: 8px; width: 160px; border-radius: 2px; display: inline-block; vertical-align: middle;
-        background: linear-gradient(90deg, var(--energy), #151726 50%, var(--plasma)); margin: 0 6px; }
 svg text { font-family: var(--font-body); fill: var(--mute); font-size: 11px; }
-#tip { position: fixed; pointer-events: none; z-index: 10; background: color-mix(in srgb, var(--ion) 94%, transparent);
-       border: 1px solid color-mix(in srgb, var(--cryo) 20%, transparent); border-radius: 4px; padding: 6px 9px; font-size: .8rem;
-       max-width: 260px; display: none; }
-canvas { width: 100%; height: auto; display: block; border-radius: 4px; }
+canvas { width: 100%; height: auto; display: block; border-radius: 6px; }
 input[type=range] { width: 100%; accent-color: var(--plasma); }
-.figs { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
-figure { margin: 0; } figure img { width: 100%; display: block; border-radius: 4px; }
-figcaption { font-size: .84rem; color: color-mix(in srgb, var(--cryo) 80%, transparent); margin-top: 8px; }
-figcaption b { color: var(--cryo); }
-.tag { font-family: var(--font-mono); font-weight: 800; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
-.tag.ok { color: var(--deimos); } .tag.no { color: var(--energy-3); }
 code { font-size: .88em; background: color-mix(in srgb, var(--cryo) 8%, transparent); padding: 1px 4px; border-radius: 3px; }
-video { width: 100%; border-radius: 4px; display: block; background: #000; }
-footer { margin-top: 64px; font-size: .82rem; color: var(--mute); }
-footer p { color: var(--mute); }
-a { color: var(--plasma-3); }
+ul { padding-left: 20px; color: var(--ink-2); } li { margin: 4px 0; }
+footer { margin-top: 48px; font-size: .8rem; color: var(--mute); } footer p { color: var(--mute); font-size: .8rem; }
+#tip { position: fixed; pointer-events: none; z-index: 10; background: color-mix(in srgb, var(--ion) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cryo) 20%, transparent); border-radius: 4px; padding: 6px 9px; font-size: .8rem; max-width: 260px; display: none; }
 </style>
 </head>
 <body>
 <div id="tip"></div>
 <main>
-  <div class="kicker">Personal research · non-commercial · DFL open data · <a href="#part2">Part 2: broadcast footage ↓</a></div>
-  <h1 id="title">Tracking sees three times the possession changes</h1>
-  <p id="all-lede"></p>
-  <div class="grid tiles" id="gap-tiles"></div>
+  <div class="kicker">Personal research · non-commercial</div>
+  <h1>How close does automated data get to the actual match data?</h1>
+  <p class="lede">Football event data, rebuilt automatically from player tracking and from broadcast video, then checked against the official record: seven Bundesliga matches with the DFL's own data, and four minutes of an NPL NSW broadcast.</p>
+
+  <div class="heads" id="heads"></div>
+
+  <figure class="clip">
+    <video controls muted playsinline preload="metadata" src="part2/best_case_57-82s.mp4"></video>
+    <figcaption><span class="tag">Best case, not typical</span> · Open-source models on 25 seconds of NPL NSW broadcast. This is the longest stretch where the pitch calibration holds; over the full four minutes the minimap is paused half the time.</figcaption>
+  </figure>
+
+  <h2>What automated data gets right</h2>
+  <p id="right-text"></p>
+  <div class="panel">
+    <div class="legend"><span><i style="background:var(--s-a)"></i>Per-player correlation</span><span><i style="background:var(--s-b)"></i>Event match rate</span></div>
+    <div class="rows" id="acc-chart"></div>
+    <div class="scale"><span>0</span><span>0.5 · 50%</span><span>1 · 100%</span></div>
+    <p class="mute small" style="margin:12px 0 0">Seven matches, 218 player-matches. Correlation: each player's automated count against their official count. Event match rate: official events found for the same player within 2 s (goals: right scorer; minutes: within 1 minute).</p>
+  </div>
+
+  <h2>What it gets wrong, and why</h2>
+  <div id="wrong-text"></div>
+  <div class="panel">
+    <div class="legend"><span><i style="background:var(--s-a)"></i>Per-player correlation</span><span><i style="background:var(--s-b)"></i>Event match rate</span></div>
+    <div class="rows" id="acc-wrong"></div>
+    <div class="scale"><span>0</span><span>0.5 · 50%</span><span>1 · 100%</span></div>
+    <p class="mute small" style="margin:12px 0 0">Same measures as above. Assists: 7 automated, 6 of them the official assist by the right player.</p>
+  </div>
   <div class="panel" style="margin-top:14px">
-    <h3>Possession changes tracking sees, per match, by what the DFL logged</h3>
+    <p class="small" style="margin:0 0 10px"><b>Possession changes per match</b></p>
     <div class="legend" id="gap-legend"></div>
-    <div id="gap-chart"></div>
-    <details><summary>Table</summary><div id="gap-table"></div></details>
+    <div class="rows" id="gap-chart"></div>
   </div>
-  <div id="gap-why"></div>
 
-  <h2>What works</h2>
-  <div class="grid tiles" id="works-tiles"></div>
-  <div id="works-text"></div>
-
-  <h2>What doesn't, and why</h2>
-  <div class="panel"><table id="all-def"></table>
-    <p class="mute" style="font-size:.8rem">All seven matches. r over every player-match. Precision and recall: the same player's event within 2 s of the official one.</p></div>
-  <ul id="doesnt-text"></ul>
-
-  <h2>Fantasy accuracy: the summary</h2>
-  <div class="grid tiles" id="fp-tiles"></div>
-  <div id="fp-text"></div>
-
-  <h2>Per match</h2>
-  <div class="panel"><div style="overflow-x:auto"><table id="match-table"></table></div>
-    <p class="mute" style="font-size:.8rem">Goals, scorers and assists found from tracking out of the official count; minutes within 1 out of players who played; r is per-player correlation, derived against official. Pick a row to open that match below.</p></div>
-
-  <h2>One match in detail</h2>
-  <div class="seg" id="match-seg"></div>
-  <p id="lede"></p>
-  <div class="grid tiles" id="tiles"></div>
-
-  <h2 style="margin-top:40px">Defensive stats: derived against official</h2>
-  <p id="def-lede"></p>
+  <h2>Broadcast video</h2>
+  <p id="video-text"></p>
   <div class="panel">
-    <table id="def-table"></table>
-    <p class="mute" style="font-size:.82rem">Per-player r: correlation of per-player counts, derived against official, over everyone who played. Precision and recall: the same player's event within 2 s of the official one, after aligning the event clock to the tracking (offsets <span id="offsets"></span>).</p>
-  </div>
-  <div class="legend" id="team-legend"></div>
-  <div class="grid three" id="def-scatter"></div>
-  <p class="mute" style="font-size:.8rem">Each dot is a player. Players on the same pair of counts are fanned out around it; hover for names and numbers.</p>
-  <ul id="def-findings"></ul>
-
-  <h2>Fantasy points: derived against official</h2>
-  <p id="fp-lede"></p>
-  <div class="grid two">
-    <div class="panel"><h3>Points per player</h3><div id="fp-scatter"></div></div>
-    <div class="panel"><h3>Where the points differ</h3><div id="fp-diff"></div></div>
+    <div class="legend"><span><i style="background:var(--plasma)"></i>NPL NSW broadcast, this run</span></div>
+    <div class="rows" id="video-chart"></div>
+    <div class="scale"><span>0%</span><span>50%</span><span>100%</span></div>
+    <p class="mute small" style="margin:12px 0 0">Four minutes, 7,200 frames. Detection: RF-DETR; calibration: PnLCalib; tracking: StrongSORT with PRTReid; shirt numbers: MMOCR; actions: T-DEED.</p>
   </div>
 
-  <h2>Team view</h2>
-  <div class="seg" id="team-seg"></div>
-  <div class="grid two">
-    <div class="panel"><h3>Pass network <span class="mute">(derived passes, starting XI, attacking →)</span></h3><div id="network"></div>
-      <p class="mute" style="font-size:.8rem">Node at the player's mean position, sized by passes made; lines for pairs with 4 or more passes either way, thicker for more.</p></div>
-    <div class="panel"><h3>Mean pitch control <span class="mute">(live play, every 2 s)</span></h3>
-      <div class="seg" id="half-seg"></div><div id="pcmap"></div>
-      <div class="legend"><span><span id="pc-away-name"></span></span><span class="ramp"></span><span id="pc-home-name"></span></div></div>
-  </div>
-  <div class="grid two" style="margin-top:14px">
-    <div class="panel"><h3>Share of the pitch controlled, per minute</h3><div id="share"></div>
-      <details><summary>Table</summary><div id="share-table"></div></details></div>
-    <div class="panel"><h3>Pressing: pressure on the ball carrier, per 5 minutes</h3><div id="press"></div>
-      <details><summary>Table</summary><div id="press-table"></div></details></div>
-  </div>
+  <div class="more-wrap">
+    <details class="more"><summary>All numbers</summary><div class="body" id="tables"></div></details>
 
-  <div id="moments-wrap">
-  <h2 id="moments-h">Key moments: the goals</h2>
-  <p>The 10 seconds before each goal found from tracking and 2 after, with databallpy's pitch control under the players. Both teams are drawn with the home side attacking to the right, whatever the half.</p>
-  <div class="panel">
-    <div class="seg" id="moment-seg"></div>
-    <canvas id="replay" width="1050" height="680"></canvas>
-    <div style="display:flex; gap:12px; align-items:center; margin-top:10px">
-      <div class="seg" style="margin:0"><button id="play" aria-pressed="false">Play</button></div>
-      <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Time">
-      <span class="mono" id="clock" style="min-width:8ch; white-space:nowrap; text-align:right"></span>
-    </div>
-    <div class="legend" id="moment-legend"></div>
-  </div>
-  </div>
+    <details class="more" id="explore"><summary>Explore a match</summary><div class="body">
+      <div class="seg" id="match-seg"></div>
+      <p id="m-lede" class="small"></p>
+      <div class="tscroll"><table id="m-table"></table></div>
+      <div class="legend" id="m-legend"></div>
+      <div class="grid g3" id="m-scatter"></div>
+      <h3 style="margin-top:26px">Players</h3>
+      <p class="small">Official · automated. A pair that differs is highlighted. Distance and speed come from tracking only.</p>
+      <div class="seg" id="card-seg"></div>
+      <div class="cards" id="cards"></div>
+    </div></details>
 
-  <h2>Player match cards</h2>
-  <p>Every player who played. Where a pair of numbers is shown, it's <b>official</b> then <b>derived</b> from tracking; a pair that differs is highlighted. Physical figures come from tracking only (floodlight), VAEP from socceraction.</p>
-  <div class="seg" id="card-seg"></div>
-  <div class="grid cards" id="cards"></div>
+    <details class="more"><summary>Frames from the broadcast</summary><div class="body">
+      <div class="grid g3">
+        <figure><img src="part2/works_calibrated.jpg" alt="Penalty-box view, every player on the minimap" loading="lazy"><figcaption><b class="ok">Works</b> · 29:24, penalty box in view: its lines give the calibration enough keypoints, and every player is placed on the minimap.</figcaption></figure>
+        <figure><img src="part2/works_action.jpg" alt="A pass spotted at 0.84" loading="lazy"><figcaption><b class="ok">Works</b> · 29:59, a pass spotted (0.84): an open ground pass in a wide shot, close to the action model's training data.</figcaption></figure>
+        <figure><img src="part2/works_goal.jpg" alt="The goal, every player tracked" loading="lazy"><figcaption><b class="ok">Works</b> · 31:19, the goal: every player tracked and placed. But the action model doesn't call it a goal.</figcaption></figure>
+        <figure><img src="part2/fails_midfield.jpg" alt="Centre circle in view, no calibration" loading="lazy"><figcaption><b class="no">Fails</b> · 32:12, centre circle in view, no calibration: a low stand camera sees too few clean line intersections in midfield.</figcaption></figure>
+        <figure><img src="part2/fails_corner.jpg" alt="The corner called a throw-in" loading="lazy"><figcaption><b class="no">Fails</b> · 31:15, the corner called a throw-in (0.83) while the camera pans past substitutes; the goal four seconds later isn't spotted.</figcaption></figure>
+        <figure><img src="part2/fails_referee.jpg" alt="The referee drawn as a Manly player" loading="lazy"><figcaption><b class="no">Fails</b> · 28:26, the referee drawn as a Manly player: the role model didn't recognise this referee's lime kit.</figcaption></figure>
+      </div>
+    </div></details>
 
-  <h2 id="part2" style="margin-top:80px">State-of-the-art open-source models on lower-league broadcast footage</h2>
-  <p>Part 2 asks whether the open models behind this kind of analysis work on the video an NPL NSW club actually has: one camera, filmed from the stand, in evening light. They ran on four minutes of Manly United FC v St George City FA (NPL Men's NSW), around Manly's goal from a corner. The models:</p>
-  <ul>
-    <li><b>Detection:</b> off-the-shelf RF-DETR (COCO).</li>
-    <li><b>Pitch calibration:</b> PnLCalib.</li>
-    <li><b>Re-identification, team and role:</b> PRTReid.</li>
-    <li><b>Tracking:</b> StrongSORT.</li>
-    <li><b>Shirt numbers:</b> MMOCR.</li>
-    <li><b>Ball actions:</b> T-DEED, with its SoccerNet Ball checkpoint.</li>
-  </ul>
-  <p>Everything except RF-DETR comes from the SoccerNet game-state ecosystem, trained on top-flight European broadcasts. No SoccerNet video is used or shown.</p>
-  <div class="panel"><table>
-    <tr><th>What</th><th>Result on the 4-minute excerpt</th></tr>
-    <tr><td>Pitch calibration</td><td style="text-align:left">A fresh fit on 42% of frames. It holds when the penalty box is in view and mostly fails in midfield.</td></tr>
-    <tr><td>Minimap</td><td style="text-align:left">Live for 120 of 240 s. Paused 32% of the time because calibration lapsed and 18% for close-ups. There are no camera cuts or replays in this broadcast.</td></tr>
-    <tr><td>Tracking</td><td style="text-align:left">1,420 tracks, with about 15 people visible at a time. The median track lasts 1.6 s (mean 4.8 s), so identities break constantly.</td></tr>
-    <tr><td>Shirt numbers</td><td style="text-align:left">Read on 6% of tracks. MMOCR ran on every tenth frame to keep within the run's cost limit.</td></tr>
-    <tr><td>Ball</td><td style="text-align:left">Detected in 55% of frames.</td></tr>
-    <tr><td>Ball actions</td><td style="text-align:left">40 above 0.3 confidence: 15 drives, 13 passes, 5 throw-ins, 2 headers, 2 balls out, 2 crosses and 1 high pass. <b>The goal and every shot were missed.</b></td></tr>
-  </table>
-  <p class="mute" style="font-size:.8rem">One RTX 4090 on RunPod, 5 hours, $4.48. Six bugs in sn-gamestate and tracklab had to be fixed for it to run at all; see <a href="#upstream">Upstream contributions</a>.</p></div>
-
-  <h3 style="margin-top:28px">Where it works</h3>
-  <div class="grid figs" style="margin-top:12px">
-    <figure><img src="part2/works_calibrated.jpg" alt="Penalty-box view with every player tracked and placed on the minimap" loading="lazy">
-      <figcaption><span class="tag ok">works</span> <b>29:24, penalty box in view.</b> The box lines give PnLCalib enough keypoints. Every player is tracked, coloured by team, and placed on the minimap.</figcaption></figure>
-    <figure><img src="part2/works_action.jpg" alt="A pass spotted with confidence 0.84 while the minimap is live" loading="lazy">
-      <figcaption><span class="tag ok">works</span> <b>29:59, a pass spotted (0.84).</b> An open, ground-level pass in a wide shot is close to what T-DEED was trained on.</figcaption></figure>
-    <figure><img src="part2/works_goal.jpg" alt="The moment of the goal with all players tracked" loading="lazy">
-      <figcaption><span class="tag ok">works</span> <b>31:19, the goal.</b> In a crowded box, all players are detected and placed near the right goal on the minimap. The only failure is that T-DEED doesn't call it a goal.</figcaption></figure>
-  </div>
-  <h3 style="margin-top:28px">Where it fails</h3>
-  <div class="grid figs" style="margin-top:12px">
-    <figure><img src="part2/fails_midfield.jpg" alt="Centre circle in view but the minimap is paused for lack of calibration" loading="lazy">
-      <figcaption><span class="tag no">fails</span> <b>32:12, centre circle in view, no calibration.</b> The likely reason: a low stand camera sees only the circle and the halfway line, too few clean intersections for a keypoint model trained on higher top-flight camera positions.</figcaption></figure>
-    <figure><img src="part2/fails_corner.jpg" alt="Blurred frame during the corner labelled as a throw-in" loading="lazy">
-      <figcaption><span class="tag no">fails</span> <b>31:15, the corner called a throw-in (0.83).</b> The camera is panning fast past substitutes warming up in bibs. The likely reason: blur, an off-pitch scene and a ball in the air near the touchline look like a throw-in to T-DEED. The goal four seconds later isn't spotted at all.</figcaption></figure>
-    <figure><img src="part2/fails_referee.jpg" alt="The referee drawn with the same colour as Manly players" loading="lazy">
-      <figcaption><span class="tag no">fails</span> <b>28:26, the referee drawn as a Manly player.</b> The likely reason: PRTReid's role head was trained on top-flight referees and didn't recognise this one's lime kit. Classed as a player, he was then put into the team cluster nearer his colours.</figcaption></figure>
-  </div>
-
-  <h3 style="margin-top:28px">The best case: 25 seconds</h3>
-  <p><b>This is the best stretch of the four minutes, not a typical one:</b> 0:57 to 1:22 of the excerpt (about 29:21–29:46 on the match clock). It's the longest run in which the calibration holds, with a fresh fit on 99% of frames, so the minimap stays live throughout. Elsewhere, half the time is paused.</p>
-  <video controls muted playsinline preload="metadata" src="part2/best_case_57-82s.mp4"></video>
-  <p class="mute" style="font-size:.8rem">Ellipses show the team side assigned by sn-gamestate (blue left, red right), with the shirt number where read and the track ID otherwise. The minimap below the players shows their pitch positions, and T-DEED's actions appear as captions.</p>
-
-  <p><b>Taken together:</b> the open game-state models run on lower-league footage, and they look right in the stretches that resemble their training data. Across the whole excerpt, though, they produce fragmented identities, a pitch map half the time, few shirt numbers and no goal. Statistics that someone would rely on would need models fine-tuned on this kind of footage.</p>
-
-  <h3 id="upstream" style="margin-top:28px">Upstream contributions</h3>
-  <p>Six bugs in sn-gamestate and tracklab had to be fixed for this run. They were reported upstream on 2026-12-22:</p>
-  <ul>
-    <li><b>sn-gamestate</b>
+    <details class="more"><summary>Method, data and licences</summary><div class="body small" id="method">
+      <h3>Tracking data (Part 1)</h3>
       <ul>
-        <li><a href="https://github.com/SoccerNet/sn-gamestate/pull/40">#40</a>, pull request: include <code>pnlcalib</code> in the calibration plugin's packages.</li>
-        <li><a href="https://github.com/SoccerNet/sn-gamestate/pull/41">#41</a>, pull request: treat a singular homography in PnLCalib as a failed fit instead of crashing.</li>
-        <li><a href="https://github.com/SoccerNet/sn-gamestate/pull/37#issuecomment-7942742670">Comment on #37</a>: confirms the existing <code>.iloc[0]</code> fix against a full run.</li>
-      </ul></li>
-    <li><b>tracklab</b>
+        <li><b>Data:</b> the seven matches of the Sportec Open DFL dataset (Bundesliga and 2. Bundesliga 2022/23): tracking at 25 Hz (used at 12.5 Hz) and the official event data, which is only the reference.</li>
+        <li><b>Events from tracking:</b> rules over changes of ball control. Goals are a dead ball in a goal mouth followed by a kick-off; minutes are presence on the pitch.</li>
+        <li><b>Tackles and interceptions</b> were learned from the DFL's own labels, with thresholds chosen leave-one-match-out, then frozen. They're reported on the same seven matches they were learned on.</li>
+        <li><b>A possession change</b> is the ball moving from near one player to near an opponent, shots excluded. It's matched to a DFL tackle, interception or recovery by the same player within 2 s.</li>
+        <li><b>Automated passes exceed official ones</b> (7,700 against 6,062) partly because a lost possession that isn't a tackle, with the ball moving faster than 6 m/s, counts as the loser's failed pass: the stricter learned tackle rule added 560 of them.</li>
+      </ul>
+      <h3 style="margin-top:18px">Broadcast video (Part 2)</h3>
       <ul>
-        <li><a href="https://github.com/TrackingLaboratory/tracklab/pull/28">#28</a>, pull request: <code>VideoReader</code> reads frame <code>idx</code>, not <code>idx - 1</code>.</li>
-        <li><a href="https://github.com/TrackingLaboratory/tracklab/issues/29">#29</a>, issue: <code>VideoReader</code> reopens and seeks the video for every frame (patch included).</li>
-        <li><a href="https://github.com/TrackingLaboratory/tracklab/issues/30">#30</a>, issue: <code>merge_dataframes</code> is quadratic in the number of detections (patch included).</li>
-      </ul></li>
-  </ul>
+        <li><b>Footage:</b> four minutes of NPL Men's NSW, Manly United FC v St George City FA, around Manly's goal, supplied by Football NSW and used with its written permission (personal project, processing on a rented GPU, publishing a short clip).</li>
+        <li><b>Models:</b> RF-DETR large (COCO); sn-gamestate on TrackLab with PnLCalib, PRTReid, StrongSORT and MMOCR; T-DEED with its SoccerNet Ball checkpoint. One RTX 4090 on RunPod, 5 hours, $4.48. No SoccerNet video is used or shown.</li>
+        <li><b>Model comparison (planned):</b> the same pipeline on professional SoccerNet game-state clips (metrics only), and alternative models per stage. The plan is in the repository.</li>
+      </ul>
+      <h3 style="margin-top:18px">Upstream contributions</h3>
+      <ul>
+        <li>sn-gamestate <a href="https://github.com/SoccerNet/sn-gamestate/pull/40">#40</a> and <a href="https://github.com/SoccerNet/sn-gamestate/pull/41">#41</a> (pull requests), <a href="https://github.com/SoccerNet/sn-gamestate/pull/37#issuecomment-7942742670">comment on #37</a>.</li>
+        <li>tracklab <a href="https://github.com/TrackingLaboratory/tracklab/pull/28">#28</a> (pull request), <a href="https://github.com/TrackingLaboratory/tracklab/issues/29">#29</a> and <a href="https://github.com/TrackingLaboratory/tracklab/issues/30">#30</a> (issues with patches).</li>
+      </ul>
+      <h3 style="margin-top:18px">Data and licences</h3>
+      <ul>
+        <li><b>Data:</b> Sportec Open DFL dataset, © Deutsche Fußball Liga (DFL), CC BY 4.0. Bassek, M., Rein, R., Weber, H. &amp; Memmert, D. (2025). An integrated dataset of spatiotemporal and event data in elite soccer. <i>Scientific Data</i> 12, 195. doi:10.1038/s41597-025-04505-y.</li>
+        <li><b>Libraries:</b> kloppy (BSD-3-Clause), socceraction (MIT), floodlight (MIT), databallpy (MIT).</li>
+        <li><b>Models:</b> RF-DETR (Apache-2.0), sn-gamestate (GPL-3.0), tracklab (MIT), PnLCalib (GPL-2.0-or-later), PRTReid and BPBReID (Hippocratic License 3.0), MMOCR (Apache-2.0), T-DEED (GPL-3.0), ultralytics (AGPL-3.0, installed as a dependency; its detector isn't used). SoccerNet-trained weights are for research only.</li>
+      </ul>
+      <p class="small" style="margin-top:12px">Full method, caveats and code: <a href="https://github.com/mgmt-alt/tracking-research">github.com/mgmt-alt/tracking-research</a>.</p>
+    </div></details>
+
+    <details class="more" id="appendix"><summary>Appendix: VAEP, pitch control and pressing</summary><div class="body">
+      <p class="small">Extra analysis from the tracking data, outside the main question. It shows the match picked under "Explore a match".</p>
+      <h3 style="margin-top:16px">VAEP</h3>
+      <p class="small" id="vaep-text"></p>
+      <div class="tscroll"><table id="vaep-table"></table></div>
+      <h3 style="margin-top:16px">Team view</h3>
+      <div class="seg" id="team-seg"></div>
+      <div class="grid g2">
+        <div class="panel"><h3>Pass network <span class="mute">(automated passes, starting XI, attacking →)</span></h3><div id="network"></div></div>
+        <div class="panel"><h3>Mean pitch control</h3><div class="seg" id="half-seg"></div><div id="pcmap"></div>
+          <div class="legend" style="margin-top:8px"><span id="pc-legend"></span></div></div>
+        <div class="panel"><h3>Pitch controlled, per minute</h3><div id="share"></div></div>
+        <div class="panel"><h3>Pressing on the ball carrier, per 5 minutes</h3><div id="press"></div></div>
+      </div>
+      <div id="moments-wrap">
+        <h3 style="margin-top:22px" id="moments-h">Goals found from tracking: replay with pitch control</h3>
+        <div class="panel">
+          <div class="seg" id="moment-seg"></div>
+          <canvas id="replay" width="1050" height="680"></canvas>
+          <div style="display:flex; gap:10px; align-items:center; margin-top:10px">
+            <div class="seg" style="margin:0"><button id="play" aria-pressed="false">Play</button></div>
+            <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Time">
+            <span class="mono" id="clock" style="min-width:7ch; white-space:nowrap; text-align:right"></span>
+          </div>
+        </div>
+      </div>
+    </div></details>
+  </div>
 
   <footer>
-    <p><b>Data:</b> Sportec Open DFL dataset, © Deutsche Fußball Liga (DFL), CC BY 4.0. Bassek, M., Rein, R., Weber, H. &amp; Memmert, D. (2025). An integrated dataset of spatiotemporal and event data in elite soccer. <i>Scientific Data</i> 12, 195. doi:10.1038/s41597-025-04505-y.</p>
-    <p><b>Libraries:</b> kloppy (BSD-3-Clause), socceraction (MIT), floodlight (MIT), databallpy (MIT). Methods: VAEP (Decroos et al. 2019), pitch control after Fernandez &amp; Born (2018), pressure after Andrienko et al. (2017).</p>
-    <p><b>Part 2 footage:</b> NPL Men's NSW broadcast supplied by Football NSW, used with its written permission for this personal project, for processing on a rented GPU server, and for publishing a short clip. <b>Models:</b> RF-DETR (Apache-2.0), sn-gamestate (GPL-3.0), tracklab (MIT), PnLCalib (GPL-2.0-or-later), PRTReid and BPBReID (Hippocratic License 3.0), MMOCR (Apache-2.0), T-DEED (GPL-3.0), ultralytics (AGPL-3.0, installed as a dependency; its detector isn't used). The SoccerNet-trained weights are for research only.</p>
-    <p>Personal, non-commercial research. Not affiliated with the DFL, Football NSW, the clubs or any fantasy game. Method and caveats: README.</p>
+    <p>Personal, non-commercial research. Not affiliated with the DFL, Football NSW or the clubs. Data credit: Deutsche Fußball Liga (DFL), CC BY 4.0; broadcast footage: Football NSW, with permission.</p>
   </footer>
 </main>
 <script src="data/index.js"></script>
 <script>
 const I = window.INDEX;
-let D, M, HOME, AWAY, COL, SOFT, T, F, byStat, goalMarks, team, half = "1", cardTeam = "all";
+const $ = id => document.getElementById(id);
+const N = v => v == null ? "–" : Number(v).toLocaleString("en");
+const fmt = (v, d = 2) => v == null ? "–" : Number(v).toFixed(d);
+const pct = v => v == null ? "–" : Math.round(v * 100) + "%";
+const el = (tag, attrs = {}) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
 const SHORTS = Object.assign({}, ...I.matches.map(m => m.short));
 const short = t => SHORTS[t] || t;
-const $ = id => document.getElementById(id);
-const el = (tag, attrs = {}, kids = []) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); kids.forEach(k => e.appendChild(k)); return e; };
-const fmt = (v, d = 0) => v == null ? "–" : Number(v).toFixed(d);
-const pct = v => v == null ? "–" : Math.round(v * 100) + "%";
+const mname = m => `${m.short[m.home]} ${m.score[0]}–${m.score[1]} ${m.short[m.away]}`;
+const STAT = { goals: "Goals", minutes: "Minutes", assists: "Assists", passes: "Passes", shots: "Shots", tackles: "Tackles won",
+  interceptions: "Interceptions", recoveries: "Recoveries", clearances: "Clearances", blocks: "Blocks" };
 
-// tooltip: anything with data-tip
+// tooltip
 const tip = $("tip");
-document.addEventListener("mousemove", e => {
-  const t = e.target.closest && e.target.closest("[data-tip]");
-  if (!t) { tip.style.display = "none"; return; }
-  tip.innerHTML = t.getAttribute("data-tip"); tip.style.display = "block";
-  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
-  tip.style.left = x + "px"; tip.style.top = y + "px";
-});
+document.addEventListener("mousemove", e => { const t = e.target.closest && e.target.closest("[data-tip]");
+  if (!t) { tip.style.display = "none"; return; } tip.innerHTML = t.getAttribute("data-tip"); tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + "px"; });
 
-function scatter(host, pts, title, opts = {}) {
-  const W = 320, H = 272, L = 40, R = 12, Tp = 40, B = 34;
+// --- headline numbers
+const G = I.gap.total, T = I.tiles, acc = Object.fromEntries(I.accuracy.map(a => [a.stat, a]));
+const BROADCAST = { calibration: 3063 / 7200, minimap: 0.501, ball: 3927 / 7200, numbers: 0.0563, goal: 0 };
+$("heads").innerHTML = [
+  [`${T.goals[0]}/${T.goals[1]}`, "goals found from tracking alone, all with the right scorer", "var(--s-a)"],
+  [`${G.ratio.toFixed(1)}×`, "as many possession changes as the DFL logs as defensive actions", "var(--energy-3)"],
+  [pct(BROADCAST.calibration), "of broadcast frames get a fresh pitch calibration from open-source models", "var(--plasma-3)"],
+].map(([v, l, c]) => `<div class="panel head"><div class="v" style="color:${c}">${v}</div><div class="l">${l}</div></div>`).join("");
+
+// --- 1. what it gets right
+const RIGHT = ["minutes", "goals", "passes"];
+const byR = (a, b) => b.r - a.r;
+const right = I.accuracy.filter(a => RIGHT.includes(a.stat)).sort(byR), wrong = I.accuracy.filter(a => !RIGHT.includes(a.stat)).sort(byR);
+$("right-text").innerHTML = `What's defined by the ball and the clock comes back almost exactly. Tracking finds <b>${T.goals[0]} of ${T.goals[1]}</b> goals with the right scorer, every player's minutes to within one minute, and passes with a per-player correlation of <b>${fmt(acc.passes.r)}</b>. ` +
+  `All three can be read straight from where the ball and players are.`;
+const accRows = list => list.map(a => {
+  const tot = a.official != null ? `${N(a.official)} official · ${N(a.derived)} automated` : "per player";
+  return `<div class="row" data-tip="<b>${STAT[a.stat]}</b><br>${tot}<br>${a.match_note}">
+    <div class="lab"><b>${STAT[a.stat]}</b><span>${tot}</span></div>
+    <div class="bar"><div class="fill" style="width:${a.r * 100}%;background:var(--s-a)"></div><div class="val" style="left:${a.r * 100}%">${fmt(a.r)}</div></div>
+    <div class="bar"><div class="fill" style="width:${a.match * 100}%;background:var(--s-b)"></div><div class="val" style="left:${a.match * 100}%">${pct(a.match)}</div></div>
+  </div>`; }).join("");
+$("acc-chart").innerHTML = accRows(right);
+$("acc-wrong").innerHTML = accRows(wrong);
+
+// --- 2. what it gets wrong
+const CAT = [["tackles", "DFL tackle", "var(--s-a)"], ["interceptions", "DFL interception", "var(--s-c)"], ["recoveries", "DFL recovery", "var(--s-b)"], ["none", "no DFL event", "var(--s-none)"]];
+$("wrong-text").innerHTML = `<p>Everything else agrees far less: assists (${T.assists[0]} of ${T.assists[1]} found), shots and every defensive stat, with per-player correlations between ${fmt(Math.min(...wrong.map(a => a.r)))} and ${fmt(Math.max(...wrong.map(a => a.r)))}. ` +
+  `Tracking sees <b>${N(G.tracked)}</b> changes of possession; the DFL logs <b>${N(G.dfl_events)}</b> tackles, interceptions and recoveries. ` +
+  `Only <b>${pct(G.with_event_share)}</b> of the changes tracking sees have a DFL event by the same player.</p>` +
+  `<p>Why: a tackle, an interception or a recovery is an operator's judgement about which of them count, ` +
+  `and positions alone can't supply it: even with the definitions learned from the DFL's own labels, only ${pct(acc.tackles.match)} of tackles and ${pct(acc.interceptions.match)} of interceptions are matched.</p>`;
+$("gap-legend").innerHTML = CAT.map(([, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join("") + `<span><i class="tick"></i>DFL's events logged</span>`;
+const meta = Object.fromEntries(I.matches.map(m => [m.id, m]));
+const gmax = Math.max(...I.gap.matches.map(r => r.tracked));
+$("gap-chart").innerHTML = I.gap.matches.map(r => `<div class="row">
+    <div class="lab"><b>${mname(meta[r.id])}</b><span>${r.tracked} changes · ${r.dfl_events} DFL events</span></div>
+    <div class="stack" style="width:${r.tracked / gmax * 100}%">${CAT.map(([k, l, c]) => r.split[k] ? `<span style="flex:${r.split[k]};background:${c}" data-tip="<b>${mname(meta[r.id])}</b><br>${l}: ${r.split[k]} of ${r.tracked}"></span>` : "").join("")}
+      <div class="tick" style="left:${r.dfl_events / r.tracked * 100}%" data-tip="DFL logged ${r.dfl_events}: ${r.dfl.tackles} tackles, ${r.dfl.interceptions} interceptions, ${r.dfl.recoveries} recoveries"></div></div>
+  </div>`).join("");
+
+// --- 3. broadcast video
+$("video-text").innerHTML = `On four minutes of an NPL NSW broadcast (one camera in the stand, evening light), state-of-the-art open-source models calibrate the pitch on <b>${pct(BROADCAST.calibration)}</b> of frames, ` +
+  `read a shirt number on <b>${pct(BROADCAST.numbers)}</b> of tracks, and don't spot the goal. Tracks last a median 1.6 s. A planned comparison will show whether the gap comes from the footage or the models.`;
+const VID = [["Pitch calibrated (fresh fit)", BROADCAST.calibration], ["Minimap live", BROADCAST.minimap], ["Ball detected", BROADCAST.ball],
+  ["Tracks with a shirt number", BROADCAST.numbers], ["The goal spotted as a goal", BROADCAST.goal]];
+$("video-chart").innerHTML = VID.map(([l, v]) => `<div class="row"><div class="lab"><b>${l}</b><span>${pct(v)}</span></div>
+  <div class="bar"><div class="fill" style="width:${Math.max(v * 100, 0.6)}%;background:var(--plasma)"></div><div class="val" style="left:${v * 100}%">${pct(v)}</div></div>
+  </div>`).join("");
+// value labels near 100% go inside the bar
+document.querySelectorAll("#acc-chart .val, #acc-wrong .val, #video-chart .val").forEach(v => { const x = parseFloat(v.style.left);
+  if (x > 84) { v.style.left = "auto"; v.style.right = `calc(${100 - x}% + 2px)`; v.style.paddingLeft = "0"; v.style.paddingRight = "4px"; v.style.color = "#00010a"; v.style.fontWeight = "700"; } });
+
+// --- tables
+const DN = { tackles: "Tackles won", interceptions: "Interceptions", recoveries: "Recoveries", clearances: "Clearances", blocks: "Blocks", passes: "Passes", shots: "Shots" };
+$("tables").innerHTML = `<h3>Per stat, seven matches</h3><div class="tscroll"><table><tr><th>Stat</th><th>Official</th><th>Automated</th><th>Per-player r</th><th>Event match</th><th>Precision ±2 s</th></tr>` +
+  I.accuracy.map(a => { const d = I.defence.find(x => x.stat === a.stat);
+    return `<tr><td>${STAT[a.stat]}</td><td>${N(a.official)}</td><td>${N(a.derived)}</td><td>${fmt(a.r)}</td><td>${pct(a.match)}</td><td>${d ? pct(d.precision) : "–"}</td></tr>`; }).join("") + `</table></div>` +
+  `<h3>Possession changes per match</h3><div class="tscroll"><table><tr><th>Match</th><th>Changes</th><th>With DFL tackle</th><th>Interception</th><th>Recovery</th><th>No DFL event</th><th>DFL events</th></tr>` +
+  I.gap.matches.map(r => `<tr><td>${mname(meta[r.id])}</td><td>${r.tracked}</td><td>${r.split.tackles}</td><td>${r.split.interceptions}</td><td>${r.split.recoveries}</td><td>${r.split.none}</td><td>${r.dfl_events}</td></tr>`).join("") + `</table></div>` +
+  `<h3>Per match</h3><div class="tscroll"><table><tr><th>Match</th><th>Goals</th><th>Scorers</th><th>Assists</th><th>Minutes ±1</th><th>Passes r</th><th title="clearances, blocks and interceptions combined">Clear. + blocks + int. r</th></tr>` +
+  I.matches.map(m => { const t = m.tiles; return `<tr><td>${mname(m)}</td><td>${t.goals[0]}/${t.goals[1]}</td><td>${t.scorers[0]}/${t.scorers[1]}</td><td>${t.assists[0]}/${t.assists[1]}</td><td>${t.minutes[0]}/${t.minutes[1]}</td><td>${fmt(t.passes_r)}</td><td>${fmt(t.cbi_r)}</td></tr>`; }).join("") + `</table></div>` +
+  `<h3>Broadcast video</h3><div class="tscroll"><table><tr><th>What</th><th>Result</th></tr>
+    <tr><td>Pitch calibration</td><td>fresh fit on 43% of frames (3,063 of 7,200)</td></tr><tr><td>Minimap</td><td>live 120 of 240 s; paused 32% for calibration lapses, 18% for close-ups</td></tr>
+    <tr><td>Tracking</td><td>1,420 tracks; median 1.6 s, mean 4.8 s</td></tr><tr><td>Shirt numbers</td><td>6% of tracks (MMOCR on every tenth frame)</td></tr>
+    <tr><td>Ball</td><td>detected in 55% of frames</td></tr><tr><td>Actions (≥ 0.3)</td><td>40: 15 drives, 13 passes, 5 throw-ins, 2 headers, 2 outs, 2 crosses, 1 high pass; no goal or shot</td></tr></table></div>`;
+
+// --- explore a match (loaded on demand)
+let D, M, HOME, AWAY, COL, team, half = "1", cardTeam = "all", mi = 0, fi = 0, playing = null;
+function scatter(host, pts, title, r) {
+  const W = 320, H = 260, L = 38, R = 12, Tp = 34, B = 32;
   const mx = Math.max(1, ...pts.map(p => Math.max(p.o, p.d)));
   const nice = v => { const m = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(k => k * m).find(s => s >= v); };
   const top = Math.ceil(mx / nice(mx / 4)) * nice(mx / 4);
   const sx = v => L + v / top * (W - L - R), sy = v => H - B - v / top * (H - Tp - B);
   const s = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": title });
-  const ticks = [0, top / 2, top];
-  ticks.forEach(t => { s.appendChild(el("line", { x1: L, x2: W - R, y1: sy(t), y2: sy(t), stroke: "#1b1e2e", "stroke-width": 1 }));
-    const tx = el("text", { x: L - 6, y: sy(t) + 4, "text-anchor": "end" }); tx.textContent = +t.toFixed(1); s.appendChild(tx);
-    const ty = el("text", { x: sx(t), y: H - B + 16, "text-anchor": "middle" }); ty.textContent = +t.toFixed(1); s.appendChild(ty); });
+  [0, top / 2, top].forEach(t => { s.appendChild(el("line", { x1: L, x2: W - R, y1: sy(t), y2: sy(t), stroke: "#1b1e2e" }));
+    const a = el("text", { x: L - 6, y: sy(t) + 4, "text-anchor": "end" }); a.textContent = +t.toFixed(1); s.appendChild(a);
+    const b = el("text", { x: sx(t), y: H - B + 15, "text-anchor": "middle" }); b.textContent = +t.toFixed(1); s.appendChild(b); });
   s.appendChild(el("line", { x1: sx(0), y1: sy(0), x2: sx(top), y2: sy(top), stroke: "#7d8494", "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
-  const lab = el("text", { x: sx(top) - 2, y: sy(top) + 14, "text-anchor": "end" }); lab.textContent = "derived = official"; s.appendChild(lab);
-  const t1 = el("text", { x: L, y: 14, style: "fill:#f5fbff;font-weight:700;font-size:12px" }); t1.textContent = title; s.appendChild(t1);
-  const xl = el("text", { x: W - R, y: H - 4, "text-anchor": "end" }); xl.textContent = "official →"; s.appendChild(xl);
-  const yl = el("text", { x: L, y: 30 }); yl.textContent = "derived ↑"; s.appendChild(yl);
+  const t1 = el("text", { x: L, y: 14, style: "fill:#f5fbff;font-weight:700;font-size:13px" }); t1.textContent = `${title} · r ${fmt(r)}`; s.appendChild(t1);
+  const xl = el("text", { x: W - R, y: H - 3, "text-anchor": "end" }); xl.textContent = "official →"; s.appendChild(xl);
+  const yl = el("text", { x: L, y: 28 }); yl.textContent = "automated ↑"; s.appendChild(yl);
   const seen = {};
-  pts.forEach(p => { const k = p.o + "," + p.d, n = seen[k] = (seen[k] || 0) + 1;      // players on the same counts fan out
-    const ang = n * 2.4, rad = n > 1 ? 3.2 * Math.sqrt(n - 1) : 0;
-    const c = el("circle", { cx: sx(p.o) + rad * Math.cos(ang), cy: sy(p.d) + rad * Math.sin(ang), r: 4.5, fill: COL[p.team], "fill-opacity": .9, stroke: "#0a0c16", "stroke-width": 2,
-      "data-tip": `<b>${p.name}</b><br>${short(p.team)}<br>official ${p.o} · derived ${p.d}` });
-    s.appendChild(c); });
-  const box = document.createElement("div"); box.className = "panel"; box.appendChild(s);
-  if (opts.r != null) { const r = document.createElement("div"); r.className = "mute"; r.style.fontSize = ".8rem";
-    r.textContent = `per-player r ${fmt(opts.r, 2)}`; box.appendChild(r); }
-  if (opts.bare) { box.className = ""; }
-  host.appendChild(box);
+  pts.forEach(p => { const k = p.o + "," + p.d, n = seen[k] = (seen[k] || 0) + 1, ang = n * 2.4, rad = n > 1 ? 3.2 * Math.sqrt(n - 1) : 0;
+    s.appendChild(el("circle", { cx: sx(p.o) + rad * Math.cos(ang), cy: sy(p.d) + rad * Math.sin(ang), r: 4.5, fill: COL[p.team], stroke: "#0a0c16", "stroke-width": 2,
+      "data-tip": `<b>${p.name}</b><br>${short(p.team)}<br>official ${p.o} · automated ${p.d}` })); });
+  const box = document.createElement("div"); box.className = "panel"; box.style.padding = "10px"; box.appendChild(s); host.appendChild(box);
 }
-// pitch drawing (metres from the centre spot; y up)
-function pitch(svg, pad = 3) {
-  const g = el("g", { stroke: "#f5fbff", "stroke-opacity": .28, fill: "none", "stroke-width": .3 });
-  const L = 52.5, W = 34;
-  g.appendChild(el("rect", { x: -L, y: -W, width: 105, height: 68 }));
-  g.appendChild(el("line", { x1: 0, y1: -W, x2: 0, y2: W }));
-  g.appendChild(el("circle", { cx: 0, cy: 0, r: 9.15 }));
-  for (const s of [-1, 1]) {
-    g.appendChild(el("rect", { x: s > 0 ? L - 16.5 : -L, y: -20.16, width: 16.5, height: 40.32 }));
-    g.appendChild(el("rect", { x: s > 0 ? L - 5.5 : -L, y: -9.16, width: 5.5, height: 18.32 }));
-    g.appendChild(el("rect", { x: s > 0 ? L : -L - 1.5, y: -3.66, width: 1.5, height: 7.32 }));
-  }
-  svg.appendChild(g);
-}
+function pitch(svg) { const g = el("g", { stroke: "#f5fbff", "stroke-opacity": .28, fill: "none", "stroke-width": .3 }), L = 52.5, W = 34;
+  g.appendChild(el("rect", { x: -L, y: -W, width: 105, height: 68 })); g.appendChild(el("line", { x1: 0, y1: -W, x2: 0, y2: W })); g.appendChild(el("circle", { cx: 0, cy: 0, r: 9.15 }));
+  for (const s of [-1, 1]) { g.appendChild(el("rect", { x: s > 0 ? L - 16.5 : -L, y: -20.16, width: 16.5, height: 40.32 })); g.appendChild(el("rect", { x: s > 0 ? L - 5.5 : -L, y: -9.16, width: 5.5, height: 18.32 })); }
+  svg.appendChild(g); }
 const pitchSvg = () => el("svg", { viewBox: "-56 -37 112 74", width: "100%" });
-const Y = y => -y;    // data y up -> screen y down
-
-// team view
-function network() {
-  const n = D.networks[team], host = $("network"); host.innerHTML = "";
-  const s = pitchSvg(); pitch(s);
-  const pos = Object.fromEntries(n.nodes.map(p => [p.id, p]));
-  const mxE = Math.max(...n.edges.map(e => e.n), 1), mxN = Math.max(...n.nodes.map(p => p.n), 1);
-  n.edges.forEach(e => { const a = pos[e.a], b = pos[e.b];
-    s.appendChild(el("line", { x1: a.x, y1: Y(a.y), x2: b.x, y2: Y(b.y), stroke: COL[team], "stroke-opacity": .25 + .55 * e.n / mxE,
-      "stroke-width": .3 + 1.6 * e.n / mxE, "stroke-linecap": "round", "data-tip": `${a.name} ↔ ${b.name}: ${e.n} passes` })); });
-  n.nodes.forEach(p => { const r = 1.4 + 2.2 * Math.sqrt(p.n / mxN);
-    s.appendChild(el("circle", { cx: p.x, cy: Y(p.y), r, fill: COL[team], stroke: "#0a0c16", "stroke-width": .5,
-      "data-tip": `<b>${p.name}</b> (${p.number})<br>${p.n} passes made` }));
-    const t = el("text", { x: p.x, y: Y(p.y) + .9, "text-anchor": "middle", style: "fill:#f5fbff;font-size:2.4px;font-weight:700;pointer-events:none" });
-    t.textContent = p.number; s.appendChild(t); });
-  host.appendChild(s);
-}
-function pcColor(v) {   // v: home control 0..1 -> energy (away) .. neutral .. plasma (home)
-  const lerp = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
-  const n = [21, 23, 38], h = [0, 140, 255], a = [242, 59, 39];
-  const c = v >= .5 ? lerp(n, h, (v - .5) * 2) : lerp(n, a, (.5 - v) * 2);
-  return `rgb(${c.join(",")})`;
-}
-function pcmap() {
-  const [NX, NY] = D.space.grid, g = D.space.mean_pc[half], host = $("pcmap"); host.innerHTML = "";
-  const s = pitchSvg(); const dx = 105 / (NX - 1), dy = 68 / (NY - 1);
-  const flip = team === HOME ? 1 : -1;       // show the chosen team attacking right
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-    let v = g[j * NX + i]; const x = (-52.5 + i * dx) * flip, y = (-34 + j * dy) * flip;
-    s.appendChild(el("rect", { x: x - dx / 2, y: Y(y) - dy / 2, width: dx + .05, height: dy + .05, fill: pcColor(v),
-      "data-tip": `${short(HOME)} control ${Math.round(v * 100)}%` }));
-  }
-  pitch(s); host.appendChild(s);
-  $("pc-away-name").textContent = short(AWAY) + " control"; $("pc-home-name").textContent = short(HOME) + " control";
-}
-function lines(host, series, opts) {
-  host.innerHTML = "";
-  const W = 520, H = 220, L = 40, R = 70, Tp = 12, B = 30;
-  const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1]));
-  const x0 = 0, x1 = Math.max(...xs), y0 = opts.y0 ?? 0, y1 = opts.y1 ?? Math.max(...ys) * 1.1;
-  const sx = v => L + (v - x0) / (x1 - x0) * (W - L - R), sy = v => H - B - (v - y0) / (y1 - y0) * (H - Tp - B);
-  const s = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%" });
-  (opts.yticks || [y0, (y0 + y1) / 2, y1]).forEach(t => { s.appendChild(el("line", { x1: L, x2: W - R, y1: sy(t), y2: sy(t), stroke: "#1b1e2e" }));
-    const tx = el("text", { x: L - 6, y: sy(t) + 4, "text-anchor": "end" }); tx.textContent = opts.yfmt ? opts.yfmt(t) : Math.round(t); s.appendChild(tx); });
-  [0, 15, 30, 45, 60, 75, 90].filter(t => t <= x1).forEach(t => { const tx = el("text", { x: sx(t), y: H - B + 16, "text-anchor": "middle" }); tx.textContent = t + "'"; s.appendChild(tx); });
-  if (opts.ref != null) { s.appendChild(el("line", { x1: L, x2: W - R, y1: sy(opts.ref), y2: sy(opts.ref), stroke: "#7d8494", "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
-    const t = el("text", { x: W - R + 4, y: sy(opts.ref) + 4 }); t.textContent = opts.refLabel; s.appendChild(t); }
-  if (opts.vline) { s.appendChild(el("line", { x1: sx(opts.vline), x2: sx(opts.vline), y1: Tp, y2: H - B, stroke: "#22263a" })); }
-  (opts.marks || []).forEach((m, k) => { s.appendChild(el("line", { x1: sx(m.x), x2: sx(m.x), y1: Tp, y2: H - B, stroke: "#f2d827", "stroke-opacity": .5, "stroke-dasharray": "2 3" }));
-    const t = el("text", { x: sx(m.x) + 2, y: H - B - 6 - (k % 2) * 12, style: "fill:#f2d827;font-size:10px" }); t.textContent = m.label; s.appendChild(t); });
-  series.forEach(se => {
-    s.appendChild(el("path", { d: se.pts.map((p, i) => (i ? "L" : "M") + sx(p[0]) + "," + sy(p[1])).join(""), fill: "none", stroke: se.color,
-      "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
-    se.pts.forEach(p => s.appendChild(el("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 6, fill: "transparent",
-      "data-tip": `${se.name}<br>${Math.round(p[0])}': ${opts.yfmt ? opts.yfmt(p[1]) : p[1].toFixed(1)}` })));
-    const last = se.pts[se.pts.length - 1];
-    s.appendChild(el("circle", { cx: sx(last[0]), cy: sy(last[1]), r: 4, fill: se.color, stroke: "#0a0c16", "stroke-width": 2 }));
-    const t = el("text", { x: sx(last[0]) + 8, y: sy(last[1]) + 4 + (se.dy || 0), style: "fill:#f5fbff" }); t.textContent = se.name; s.appendChild(t);
-  });
-  host.appendChild(s);
-}
-function setGoalMarks() { goalMarks = D.goals.map(g => ({ x: g.t / 60 + (g.period === 2 ? 45 : 0), label: (g.scorer || "").split(" ").pop() + (g.penalty ? " (pen)" : "") })); }
-function teamCharts() {
-  const sh = D.space.share_per_minute.map(r => [r.m + (r.period === 2 ? 45 : 0) + .5, r.home_share]);
+function pcColor(v) { const lerp = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k)); const n = [21, 23, 38], h = [0, 140, 255], a = [242, 59, 39];
+  return `rgb(${(v >= .5 ? lerp(n, h, (v - .5) * 2) : lerp(n, a, (.5 - v) * 2)).join(",")})`; }
+function network() { const n = D.networks[team], host = $("network"); host.innerHTML = ""; const s = pitchSvg(); pitch(s);
+  const pos = Object.fromEntries(n.nodes.map(p => [p.id, p])), mxE = Math.max(...n.edges.map(e => e.n), 1), mxN = Math.max(...n.nodes.map(p => p.n), 1);
+  n.edges.forEach(e => { const a = pos[e.a], b = pos[e.b]; s.appendChild(el("line", { x1: a.x, y1: -a.y, x2: b.x, y2: -b.y, stroke: COL[team], "stroke-opacity": .25 + .55 * e.n / mxE, "stroke-width": .3 + 1.6 * e.n / mxE, "data-tip": `${a.name} ↔ ${b.name}: ${e.n}` })); });
+  n.nodes.forEach(p => { s.appendChild(el("circle", { cx: p.x, cy: -p.y, r: 1.4 + 2.2 * Math.sqrt(p.n / mxN), fill: COL[team], stroke: "#0a0c16", "stroke-width": .5, "data-tip": `<b>${p.name}</b> (${p.number})<br>${p.n} passes` }));
+    const t = el("text", { x: p.x, y: -p.y + .9, "text-anchor": "middle", style: "fill:#f5fbff;font-size:2.4px;font-weight:700" }); t.textContent = p.number; s.appendChild(t); });
+  host.appendChild(s); }
+function pcmap() { const [NX, NY] = D.space.grid, g = D.space.mean_pc[half], host = $("pcmap"); host.innerHTML = ""; const s = pitchSvg(), dx = 105 / (NX - 1), dy = 68 / (NY - 1), flip = team === HOME ? 1 : -1;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const v = g[j * NX + i], x = (-52.5 + i * dx) * flip, y = (-34 + j * dy) * flip;
+    s.appendChild(el("rect", { x: x - dx / 2, y: -y - dy / 2, width: dx + .05, height: dy + .05, fill: pcColor(v) })); }
+  pitch(s); host.appendChild(s); $("pc-legend").textContent = `red: ${short(AWAY)} control · blue: ${short(HOME)} control`; }
+function lines(host, series, opts) { host.innerHTML = ""; const W = 520, H = 220, L = 40, R = 70, Tp = 12, B = 30;
+  const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1])), x1 = Math.max(...xs), y0 = opts.y0 ?? 0, y1 = opts.y1 ?? Math.max(...ys) * 1.1;
+  const sx = v => L + v / x1 * (W - L - R), sy = v => H - B - (v - y0) / (y1 - y0) * (H - Tp - B), s = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%" });
+  (opts.yticks || [y0, (y0 + y1) / 2, y1]).forEach(t => { s.appendChild(el("line", { x1: L, x2: W - R, y1: sy(t), y2: sy(t), stroke: "#1b1e2e" })); const a = el("text", { x: L - 6, y: sy(t) + 4, "text-anchor": "end" }); a.textContent = opts.yfmt ? opts.yfmt(t) : Math.round(t); s.appendChild(a); });
+  [0, 15, 30, 45, 60, 75, 90].filter(t => t <= x1).forEach(t => { const a = el("text", { x: sx(t), y: H - B + 16, "text-anchor": "middle" }); a.textContent = t + "'"; s.appendChild(a); });
+  if (opts.ref != null) s.appendChild(el("line", { x1: L, x2: W - R, y1: sy(opts.ref), y2: sy(opts.ref), stroke: "#7d8494", "stroke-dasharray": "6 4" }));
+  series.forEach(se => { s.appendChild(el("path", { d: se.pts.map((p, i) => (i ? "L" : "M") + sx(p[0]) + "," + sy(p[1])).join(""), fill: "none", stroke: se.color, "stroke-width": 2 }));
+    const last = se.pts[se.pts.length - 1]; const t = el("text", { x: sx(last[0]) + 8, y: sy(last[1]) + 4 + (se.dy || 0), style: "fill:#f5fbff" }); t.textContent = se.name; s.appendChild(t); });
+  host.appendChild(s); }
+function teamCharts() { const sh = D.space.share_per_minute.map(r => [r.m + (r.period === 2 ? 45 : 0) + .5, r.home_share]);
   const sm = sh.map((p, i) => [p[0], sh.slice(Math.max(0, i - 2), i + 3).reduce((a, q) => a + q[1], 0) / sh.slice(Math.max(0, i - 2), i + 3).length]);
-  lines($("share"), [{ name: short(HOME), color: COL[HOME], pts: sm }], { y0: .2, y1: .8, yticks: [.2, .5, .8], yfmt: v => Math.round(v * 100) + "%",
-    ref: .5, refLabel: "even", vline: 45, marks: goalMarks });
-  $("share-table").innerHTML = `<table><tr><th>Minute</th><th>${short(HOME)} share</th></tr>` + sh.map(p => `<tr><td>${Math.floor(p[0])}'</td><td>${Math.round(p[1] * 100)}%</td></tr>`).join("") + `</table>`;
-  const pb = D.space.press_blocks;
-  const ser = [HOME, AWAY].map((t, k) => ({ name: short(t), color: COL[t], dy: k ? 10 : -4,
-    pts: pb.filter(r => r.team === t).map(r => [r.block * 5 + 2.5 + (r.period === 2 ? 45 : 0), r.pressure]) }));
-  lines($("press"), ser, { y0: 0, vline: 45, marks: goalMarks });
-  $("press-table").innerHTML = `<table><tr><th>Minutes</th><th>${short(HOME)} pressing</th><th>${short(AWAY)} pressing</th></tr>` +
-    ser[0].pts.map((p, i) => `<tr><td>${Math.round(p[0] - 2.5)}–${Math.round(p[0] + 2.5)}'</td><td>${p[1].toFixed(1)}</td><td>${(ser[1].pts[i] || [0, 0])[1].toFixed(1)}</td></tr>`).join("") + `</table>`;
-}
-// key moments replay
-const cv = $("replay"), cx = cv.getContext("2d");
-let mi = 0, fi = 0, playing = null;
-const S = 10, OX = 52.5 + 0, OY = 34;   // 10 px per metre
-const px = x => (x + 52.5) * S, py = y => (34 - y) * S;
-function draw() {
-  if (!D.moments.length) return;
-  const m = D.moments[mi], f = m.frames[fi], [NX, NY] = D.space.grid;
+  lines($("share"), [{ name: short(HOME), color: COL[HOME], pts: sm }], { y0: .2, y1: .8, yticks: [.2, .5, .8], yfmt: v => Math.round(v * 100) + "%", ref: .5 });
+  const pb = D.space.press_blocks; lines($("press"), [HOME, AWAY].map((t, k) => ({ name: short(t), color: COL[t], dy: k ? 10 : -4, pts: pb.filter(r => r.team === t).map(r => [r.block * 5 + 2.5 + (r.period === 2 ? 45 : 0), r.pressure]) })), { y0: 0 }); }
+const cv = $("replay"), cx = cv.getContext("2d"), S = 10, px = x => (x + 52.5) * S, py = y => (34 - y) * S;
+function draw() { if (!D.moments.length) return; const m = D.moments[mi], f = m.frames[fi], [NX, NY] = D.space.grid, dx = 105 / (NX - 1) * S, dy = 68 / (NY - 1) * S;
   cx.fillStyle = "#0a0c16"; cx.fillRect(0, 0, cv.width, cv.height);
-  const dx = 105 / (NX - 1) * S, dy = 68 / (NY - 1) * S;
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-    const pv = f.pc[j * NX + i]; cx.fillStyle = pv == null ? "#0a0c16" : pcColor(pv / 99); cx.globalAlpha = .85;
-    cx.fillRect(px(-52.5 + i * 105 / (NX - 1)) - dx / 2, py(-34 + j * 68 / (NY - 1)) - dy / 2, dx + 1, dy + 1);
-  }
-  cx.globalAlpha = 1; cx.strokeStyle = "rgba(245,251,255,.35)"; cx.lineWidth = 2;
-  cx.strokeRect(px(-52.5), py(34), 1050, 680); cx.beginPath(); cx.moveTo(px(0), py(34)); cx.lineTo(px(0), py(-34)); cx.stroke();
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const pv = f.pc[j * NX + i]; cx.fillStyle = pv == null ? "#0a0c16" : pcColor(pv / 99); cx.globalAlpha = .85; cx.fillRect(px(-52.5 + i * 105 / (NX - 1)) - dx / 2, py(-34 + j * 68 / (NY - 1)) - dy / 2, dx + 1, dy + 1); }
+  cx.globalAlpha = 1; cx.strokeStyle = "rgba(245,251,255,.35)"; cx.lineWidth = 2; cx.strokeRect(px(-52.5), py(34), 1050, 680); cx.beginPath(); cx.moveTo(px(0), py(34)); cx.lineTo(px(0), py(-34)); cx.stroke();
   cx.beginPath(); cx.arc(px(0), py(0), 9.15 * S, 0, 7); cx.stroke();
-  for (const s of [-1, 1]) { cx.strokeRect(s > 0 ? px(52.5 - 16.5) : px(-52.5), py(20.16), 165, 403.2);
-    cx.strokeRect(s > 0 ? px(52.5 - 5.5) : px(-52.5), py(9.16), 55, 183.2); }
-  for (const [x, y, home, num] of f.players) {
-    cx.beginPath(); cx.arc(px(x), py(y), 11, 0, 7); cx.fillStyle = home ? "#008cff" : "#f23b27"; cx.fill();
-    cx.lineWidth = 2.5; cx.strokeStyle = "#f5fbff"; cx.stroke();
-    cx.fillStyle = "#f5fbff"; cx.font = "700 11px Archivo, sans-serif"; cx.textAlign = "center"; cx.fillText(num ?? "", px(x), py(y) + 4);
-  }
-  if (Number.isFinite(f.ball[0])) { cx.beginPath(); cx.arc(px(f.ball[0]), py(f.ball[1]), 6, 0, 7); cx.fillStyle = "#f2d827"; cx.fill();
-    cx.lineWidth = 2; cx.strokeStyle = "#00010a"; cx.stroke(); }
-  $("clock").textContent = (f.t >= 0 ? "+" : "") + f.t.toFixed(1) + " s";
-  $("scrub").value = fi;
-}
-function setMoment(k) { mi = k; fi = 0; $("scrub").max = D.moments[k].frames.length - 1;
-  [...$("moment-seg").children].forEach((b, i) => b.setAttribute("aria-pressed", i === k)); draw(); }
-// player cards
-function cards() {
-  const L = D.cards.filter(c => cardTeam === "all" || c.team === cardTeam);
-  const pair = (a, b, d = 0) => `<dd>${fmt(a, d)}</dd><dd class="${a !== b ? "diff" : ""}">${fmt(b, d)}</dd>`;
-  $("cards").innerHTML = L.map(c => `<div class="panel card" style="--club:${COL[c.team]}">
-    <div class="top"><div><div class="nm">${c.name}</div><div class="mute" style="font-size:.8rem">${short(c.team)} · ${c.pos}</div></div><div class="num">${c.number ?? ""}</div></div>
-    <dl><div class="row hd"><span>Tracking only</span></div>
-      <dt>Distance</dt><dd></dd><dd>${c.km.toFixed(2)} km</dd>
-      <dt>Above 19.8 km/h</dt><dd></dd><dd>${c.hsr} m</dd>
-      <dt>Sprints</dt><dd></dd><dd>${c.sprints}</dd>
-      <dt>Top speed</dt><dd></dd><dd>${c.top} km/h</dd>
-      <div class="row hd"><span>Compared</span><span>official · derived</span></div>
-      <dt>Minutes</dt>${pair(c.mins[0], c.mins[1])}
-      <dt>Goals · assists</dt>${pair(c.goals[0] + c.assists[0] / 10, c.goals[1] + c.assists[1] / 10, 1).replace(/(\d)\.(\d)/g, "$1 · $2")}
-      <dt>Passes</dt>${pair(c.stats.passes[0], c.stats.passes[1])}
-      <dt>Tackles</dt>${pair(c.stats.tackles[0], c.stats.tackles[1])}
-      <dt>Interceptions</dt>${pair(c.stats.interceptions[0], c.stats.interceptions[1])}
-      <dt>Recoveries</dt>${pair(c.stats.recoveries[0], c.stats.recoveries[1])}
-      <dt>Clearances</dt>${pair(c.stats.clearances[0], c.stats.clearances[1])}
-      <dt>VAEP</dt>${pair(c.vaep[0], c.vaep[1], 2)}
-      <dt><b>Fantasy points</b></dt>${pair(c.fp[0], c.fp[1]).replace(/<dd/g, '<dd style="font-weight:800"')}
-    </dl></div>`).join("");
-}
-
-// one match: (re)draw every per-match section
+  for (const s of [-1, 1]) { cx.strokeRect(s > 0 ? px(36) : px(-52.5), py(20.16), 165, 403.2); cx.strokeRect(s > 0 ? px(47) : px(-52.5), py(9.16), 55, 183.2); }
+  for (const [x, y, home, num] of f.players) { cx.beginPath(); cx.arc(px(x), py(y), 11, 0, 7); cx.fillStyle = home ? "#008cff" : "#f23b27"; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = "#f5fbff"; cx.stroke();
+    cx.fillStyle = "#f5fbff"; cx.font = "700 11px Archivo, sans-serif"; cx.textAlign = "center"; cx.fillText(num ?? "", px(x), py(y) + 4); }
+  if (Number.isFinite(f.ball[0])) { cx.beginPath(); cx.arc(px(f.ball[0]), py(f.ball[1]), 6, 0, 7); cx.fillStyle = "#f2d827"; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = "#00010a"; cx.stroke(); }
+  $("clock").textContent = (f.t >= 0 ? "+" : "") + f.t.toFixed(1) + " s"; $("scrub").value = fi; }
+function stop() { if (playing) clearInterval(playing); playing = null; $("play").textContent = "Play"; }
+function setMoment(k) { mi = k; fi = 0; $("scrub").max = D.moments[k].frames.length - 1; [...$("moment-seg").children].forEach((b, i) => b.setAttribute("aria-pressed", i === k)); draw(); }
+$("scrub").oninput = e => { stop(); fi = +e.target.value; draw(); };
+$("play").onclick = () => { if (playing) return stop(); if (fi >= D.moments[mi].frames.length - 1) fi = 0; $("play").textContent = "Pause";
+  playing = setInterval(() => { fi++; if (fi >= D.moments[mi].frames.length) { fi = D.moments[mi].frames.length - 1; stop(); } draw(); }, 200); };
+function cards() { const L = D.cards.filter(c => cardTeam === "all" || c.team === cardTeam), pair = (a, b) => `<dd>${a}</dd><dd class="${a !== b ? "diff" : ""}">${b}</dd>`;
+  $("cards").innerHTML = L.map(c => `<div class="panel card" style="--club:${COL[c.team]}"><div class="top"><div><div class="nm">${c.name}</div><div class="mute small">${short(c.team)} · ${c.pos}</div></div><div class="num">${c.number ?? ""}</div></div>
+    <dl><div class="hd"><span>Tracking only</span></div><dt>Distance</dt><dd></dd><dd>${c.km.toFixed(2)} km</dd><dt>Above 19.8 km/h</dt><dd></dd><dd>${c.hsr} m</dd><dt>Sprints</dt><dd></dd><dd>${c.sprints}</dd><dt>Top speed</dt><dd></dd><dd>${c.top} km/h</dd>
+      <div class="hd"><span>Compared</span><span>official · automated</span></div><dt>Minutes</dt>${pair(c.mins[0], c.mins[1])}<dt>Goals</dt>${pair(c.goals[0], c.goals[1])}<dt>Assists</dt>${pair(c.assists[0], c.assists[1])}
+      <dt>Passes</dt>${pair(c.stats.passes[0], c.stats.passes[1])}<dt>Tackles</dt>${pair(c.stats.tackles[0], c.stats.tackles[1])}<dt>Interceptions</dt>${pair(c.stats.interceptions[0], c.stats.interceptions[1])}
+      <dt>Recoveries</dt>${pair(c.stats.recoveries[0], c.stats.recoveries[1])}<dt>Clearances</dt>${pair(c.stats.clearances[0], c.stats.clearances[1])}</dl></div>`).join(""); }
 function render(data) {
-  stop(); D = data; if (!location.hash || I.matches.some(m => "#" + m.id === location.hash)) history.replaceState(null, "", "#" + data.match.id); M = D.match; HOME = M.home; AWAY = M.away; team = HOME;
-  COL = { [HOME]: "#008cff", [AWAY]: "#f23b27" }; SOFT = { [HOME]: "#4db2ff", [AWAY]: "#f98b7e" };
+  stop(); D = data; M = D.match; HOME = M.home; AWAY = M.away; team = HOME; COL = { [HOME]: "#008cff", [AWAY]: "#f23b27" };
+  if (!location.hash || I.matches.some(m => "#" + m.id === location.hash)) history.replaceState(null, "", "#" + M.id);
   [...$("match-seg").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.m === M.id));
-// header
-$("lede").innerHTML = `${short(HOME)} ${M.score[0]}–${M.score[1]} ${short(AWAY)}, ${M.competition}, ${M.date}. ` +
-  `Every number marked <i>derived</i> on this page comes from player and ball positions only (25 Hz, used at 12.5 Hz), ` +
-  `with no event feed. The official DFL event data is the reference.`;
-T = D.tiles;
-const tiles = [
-  [`${T.goals[0]}/${T.goals[1]}`, "goals found from tracking"],
-  [`${T.scorers[0]}/${T.scorers[1]}`, "scorers right"],
-  [`${T.assists[0]}/${T.assists[1]}`, "assists right"],
-  [`${T.minutes[0]}/${T.minutes[1]}`, "players' minutes within 1"],
-  [fmt(T.passes_r, 2), "passes, per-player r"],
-  [fmt(T.cbi_r, 2), "clearances + blocks + interceptions, r"],
-  [`${D.fantasy.exact}/${D.fantasy.n}`, "fantasy totals exactly right"],
-];
-$("tiles").innerHTML = tiles.map(([v, l]) => `<div class="panel tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
-$("offsets").textContent = Object.entries(T.offsets).map(([h, o]) => `half ${h}: ${o > 0 ? "+" : ""}${o.toFixed(2)} s`).join(", ");
-$("team-legend").innerHTML = [HOME, AWAY].map(t => `<span><i style="background:${COL[t]}"></i>${t}</span>`).join("");
-
-// defence table + scatters
-const DEFN = { tackles: "Tackles won", interceptions: "Interceptions", recoveries: "Recoveries", clearances: "Clearances",
-               blocks: "Blocks", passes: "Passes", shots: "Shots" };
-$("def-table").innerHTML = `<tr><th>Stat</th><th>Official</th><th>Derived</th><th>Per-player r</th><th>Precision ±2 s</th><th>Recall ±2 s</th></tr>` +
-  D.defence.map(s => `<tr><td>${DEFN[s.stat]}</td><td>${s.official}</td><td>${s.derived}</td><td>${fmt(s.r, 2)}</td>` +
-    `<td>${pct(s.match["2.0"].precision)}</td><td>${pct(s.match["2.0"].recall)}</td></tr>`).join("");
-byStat = Object.fromEntries(D.defence.map(s => [s.stat, s]));
-$("def-lede").textContent = `The same rules that find passes almost perfectly (per-player r ${fmt(byStat.passes.r, 2)}) disagree with the official ` +
-  `defensive counts. Tracking sees more than three times as many changes of possession as the DFL logs tackles, interceptions and recoveries, and the rules can't tell which ones its operators would record.`;
-
-$("def-scatter").innerHTML = "";
-["tackles", "interceptions", "recoveries", "clearances", "blocks", "passes"].forEach(k =>
-  scatter($("def-scatter"), byStat[k].points, DEFN[k], { r: byStat[k].r }));
-const ratio = k => (byStat[k].derived / Math.max(1, byStat[k].official)).toFixed(1);
-$("def-findings").innerHTML = [
-  `<b>Interceptions</b> follow DFL's definition, learned from its labels: a low pass of 12 m or more, cut out with the intended receiver within 6 m. ${byStat.interceptions.derived} derived against ${byStat.interceptions.official} official (r ${fmt(byStat.interceptions.r, 2)}). Other balls won from an opponent count as recoveries.`,
-  `<b>Tackles:</b> ${byStat.tackles.derived} derived against ${byStat.tackles.official} official (r ${fmt(byStat.tackles.r, 2)}). The rule, learned from the DFL's labels: the loser had the ball 0.4 s or more, the winner took it within 1 s from within 3.5 m, and the ball moved slowly.`,
-  `<b>Clearances:</b> ${byStat.clearances.derived} derived against ${byStat.clearances.official} official (r ${fmt(byStat.clearances.r, 2)}). In a crowded box the nearest player to the ball is often not the one who kicked it.`,
-  byStat.blocks.official < 10 ? `<b>Blocks</b> are too rare in one match to judge (${byStat.blocks.official} official, ${byStat.blocks.derived} derived).` : `<b>Blocks:</b> ${byStat.blocks.derived} derived against ${byStat.blocks.official} official (r ${fmt(byStat.blocks.r, 2)}).`,
-  `<b>VAEP:</b> per-player VAEP from derived actions correlates at r ${fmt(T.vaep_r, 2)} with VAEP from official actions (${fmt(I.tiles.vaep_r, 2)} over all seven matches), against ${fmt(byStat.passes.r, 2)} for plain pass counts. The model is trained on the DFL's own events from the other six matches, so derived actions are valued the way the DFL defines them.`,
-  `Event timing is the harder test: within 2 s the derived events find ${pct(byStat.passes.match["2.0"].recall)} of official passes but only ${pct(byStat.tackles.match["2.0"].recall)} of tackles and ${pct(byStat.recoveries.match["2.0"].recall)} of recoveries.`,
-].map(s => `<li><p>${s}</p></li>`).join("");
-
-// fantasy
-F = D.fantasy;
-$("fp-lede").innerHTML = `FPL-style points (minutes, goals, assists, clean sheets, saves, goals conceded, defensive contribution, cards, bonus) computed twice: from the official events and from tracking. ` +
-  `Cards can't be seen in tracking, so both sides use the official cards. <b>${F.exact} of ${F.n}</b> totals match exactly; the mean gap is ${F.mae} points. ` +
-  `The defensive-contribution bonus is reached by <b>${F.defcon_derived}</b> players on derived counts and <b>${F.defcon_official}</b> on official ones; where they differ, the table below shows it, and bonus points follow from there.`;
-$("fp-scatter").innerHTML = "";
-scatter($("fp-scatter"), D.cards.map(c => ({ name: c.name, team: c.team, o: c.fp[0], d: c.fp[1] })), "Fantasy points", { r: F.r, bare: true });
-$("fp-scatter").insertAdjacentHTML("beforeend", `<p class="mute" style="font-size:.8rem">Players on the same pair of numbers are fanned out around it. Hover for names.</p>`);
-parts = ["minutes", "goals", "assists", "clean_sheet", "saves", "conceded", "defcon", "cards", "bonus"];
-const diffs = D.cards.filter(c => c.fp[0] !== c.fp[1]).sort((a, b) => Math.abs(b.fp[1] - b.fp[0]) - Math.abs(a.fp[1] - a.fp[0]));
-$("fp-diff").innerHTML = `<table><tr><th>Player</th><th>Official</th><th>Derived</th><th>Why</th></tr>` +
-  diffs.map(c => `<tr><td><span style="color:${SOFT[c.team]}">●</span> ${c.name}</td><td>${c.fp[0]}</td><td>${c.fp[1]}</td><td class="mute" style="text-align:left">` +
-    parts.filter(k => c.fp_parts[k][0] !== c.fp_parts[k][1]).map(k => `${k.replace("_", " ")} ${c.fp_parts[k][0]}→${c.fp_parts[k][1]}`).join(", ") + `</td></tr>`).join("") + `</table>`;
-
-  setGoalMarks();
-$("team-seg").innerHTML = [HOME, AWAY].map(t => `<button data-team="${t}" aria-pressed="${t === team}">${t}</button>`).join("");
-$("team-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; team = b.dataset.team;
-  [...$("team-seg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); network(); pcmap(); };
-$("half-seg").innerHTML = ["1", "2"].map(h => `<button data-h="${h}" aria-pressed="${h === half}">${h === "1" ? "First" : "Second"} half</button>`).join("");
-$("half-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; half = b.dataset.h;
-  [...$("half-seg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); pcmap(); };
-
+  const t = D.tiles;
+  $("m-lede").innerHTML = `${short(HOME)} ${M.score[0]}–${M.score[1]} ${short(AWAY)}, ${M.competition}, ${M.date}. Goals found ${t.goals[0]}/${t.goals[1]}, scorers ${t.scorers[0]}/${t.scorers[1]}, assists ${t.assists[0]}/${t.assists[1]}, minutes ±1 ${t.minutes[0]}/${t.minutes[1]}.`;
+  $("m-table").innerHTML = `<tr><th>Stat</th><th>Official</th><th>Automated</th><th>Per-player r</th><th>Event match ±2 s</th></tr>` +
+    D.defence.map(s => `<tr><td>${DN[s.stat]}</td><td>${s.official}</td><td>${s.derived}</td><td>${fmt(s.r)}</td><td>${pct(s.match["2.0"].recall)}</td></tr>`).join("");
+  $("m-legend").innerHTML = [HOME, AWAY].map(x => `<span><i style="background:${COL[x]}"></i>${x}</span>`).join("");
+  $("m-scatter").innerHTML = ""; const by = Object.fromEntries(D.defence.map(s => [s.stat, s]));
+  ["passes", "tackles", "interceptions", "recoveries", "clearances", "blocks"].forEach(k => scatter($("m-scatter"), by[k].points, DN[k], by[k].r));
+  cardTeam = "all";
+  $("card-seg").innerHTML = ["all", HOME, AWAY].map(x => `<button data-t="${x}" aria-pressed="${x === cardTeam}">${x === "all" ? "Both teams" : short(x)}</button>`).join("");
+  $("card-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; cardTeam = b.dataset.t; [...$("card-seg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); cards(); };
+  cards();
+  // appendix
+  $("vaep-text").innerHTML = `VAEP values each on-ball action by how it changes the chance of scoring and conceding (socceraction, trained on the official events of the other six matches, mean of five models). Per-player VAEP from automated actions against official: r <b>${fmt(T.vaep_r)}</b> pooled.`;
+  $("vaep-table").innerHTML = `<tr><th>Match</th><th>VAEP r</th></tr>` + I.matches.map(m => `<tr><td>${mname(m)}</td><td>${fmt(m.tiles.vaep_r)}</td></tr>`).join("");
+  $("team-seg").innerHTML = [HOME, AWAY].map(x => `<button data-team="${x}" aria-pressed="${x === team}">${short(x)}</button>`).join("");
+  $("team-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; team = b.dataset.team; [...$("team-seg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); network(); pcmap(); };
+  $("half-seg").innerHTML = ["1", "2"].map(h => `<button data-h="${h}" aria-pressed="${h === half}">${h === "1" ? "First" : "Second"} half</button>`).join("");
+  $("half-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; half = b.dataset.h; [...$("half-seg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); pcmap(); };
   network(); pcmap(); teamCharts();
   $("moments-wrap").style.display = D.moments.length ? "" : "none";
-  $("moments-h").textContent = `Key moments: the ${D.moments.length === 1 ? "goal" : D.moments.length + " goals"} found from tracking`;
-$("moment-seg").innerHTML = D.moments.map((m, k) => { const min = Math.floor(m.clock / 60) + (m.period === 2 ? 45 : 0) + 1;
-  return `<button aria-pressed="${k === 0}">${min}' ${m.scorer}${m.penalty ? " (penalty)" : m.assist ? " (assist " + m.assist.split(" ").pop() + ")" : ""}</button>`; }).join("");
-$("moment-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; stop(); setMoment([...$("moment-seg").children].indexOf(b)); };
-$("scrub").oninput = e => { stop(); fi = +e.target.value; draw(); };
-function stop() { if (playing) clearInterval(playing); playing = null; $("play").textContent = "Play"; $("play").setAttribute("aria-pressed", "false"); }
-$("play").onclick = () => { if (playing) return stop(); if (fi >= D.moments[mi].frames.length - 1) fi = 0;
-  $("play").textContent = "Pause"; $("play").setAttribute("aria-pressed", "true");
-  playing = setInterval(() => { fi++; if (fi >= D.moments[mi].frames.length) { fi = D.moments[mi].frames.length - 1; stop(); } draw(); }, 200); };
-$("moment-legend").innerHTML = `<span><i style="background:#008cff"></i>${HOME} (attacking →)</span><span><i style="background:#f23b27"></i>${AWAY}</span>` +
-  `<span><i style="background:#f2d827"></i>ball</span><span>pitch control: ${short(AWAY)}<span class="ramp"></span>${short(HOME)}</span>`;
-
+  $("moment-seg").innerHTML = D.moments.map((m, k) => { const min = Math.floor(m.clock / 60) + (m.period === 2 ? 45 : 0) + 1; return `<button aria-pressed="${k === 0}">${min}' ${m.scorer}${m.penalty ? " (pen)" : ""}</button>`; }).join("");
+  $("moment-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; stop(); setMoment([...$("moment-seg").children].indexOf(b)); };
   if (D.moments.length) setMoment(0);
-$("card-seg").innerHTML = ["all", HOME, AWAY].map(t => `<button data-t="${t}" aria-pressed="${t === cardTeam}">${t === "all" ? "Both teams" : t}</button>`).join("");
-$("card-seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; cardTeam = b.dataset.t;
-  [...$("card-seg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); cards(); };
-  cards();
 }
-let parts;
-function loadMatch(id) {
-  if (window.MATCHES && window.MATCHES[id]) { render(window.MATCHES[id]); return; }
-  const sc = document.createElement("script"); sc.src = `data/${id}.js`;
-  sc.onload = () => render(window.MATCHES[id]); document.head.appendChild(sc);
-}
-
-// all matches
-(function overview() {
-  const P = I.tiles, PF = I.fantasy, G = I.gap.total, n = I.matches.length;
-  const by = Object.fromEntries(I.defence.map(x => [x.stat, x]));
-  const N = v => v.toLocaleString("en");
-  const tileRow = (id, rows) => $(id).innerHTML = rows.map(([v, l]) => `<div class="panel tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
-  $("title").textContent = `Tracking sees ${G.ratio >= 3 ? "over three" : G.ratio.toFixed(1)} times the possession changes the DFL logs`;
-  $("all-lede").innerHTML = `Personal research on the ${n} matches of the DFL's open data (${P.players} player-matches): how much of a match's event data, and of the fantasy points built on it, can be rebuilt from player and ball positions alone? ` +
-    `The answer turns on one gap. Tracking sees <b>${N(G.tracked)}</b> changes of possession; the DFL logs <b>${N(G.dfl_events)}</b> tackles, interceptions and recoveries. ` +
-    `Only <b>${pct(G.with_event_share)}</b> of the changes tracking sees carry a DFL defensive event by the same player within 2 s. Defensive stats are the operators' judgement of which changes count, and positions can't supply that judgement.`;
-  tileRow("gap-tiles", [[N(G.tracked), "possession changes seen in tracking"], [N(G.dfl_events), "tackles, interceptions and recoveries logged by the DFL"],
-    [G.ratio.toFixed(1) + "×", "tracked changes per DFL event"], [pct(G.with_event_share), "of tracked changes with a DFL event by that player"]]);
-
-  // stacked bars: tracked changes split by the DFL label; tick at the DFL event count
-  const CAT = [["tackles", "DFL tackle", "#22a7a5"], ["interceptions", "DFL interception", "#b89a00"], ["recoveries", "DFL recovery", "#9a6ae6"], ["none", "no DFL event", "#3a3f52"]];
-  $("gap-legend").innerHTML = CAT.map(([, l, c]) => `<span><i style="background:${c};border-radius:2px"></i>${l}</span>`).join("") +
-    `<span><i style="background:#f5fbff;width:2px;height:12px;border-radius:0"></i>DFL's tackles + interceptions + recoveries</span>`;
-  const short2 = m => `${m.short[m.home]} ${m.score[0]}–${m.score[1]} ${m.short[m.away]}`;
-  const meta = Object.fromEntries(I.matches.map(m => [m.id, m]));
-  const rows = I.gap.matches, W = 1100, Lw = 240, R = 30, rh = 30, gapY = 12, H = rows.length * (rh + gapY) + 28;
-  const mx = Math.max(...rows.map(r => r.tracked)), sx = v => Lw + v / mx * (W - Lw - R);
-  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Possession changes per match by DFL label" });
-  [0, 250, 500, 750].filter(t => t <= mx).forEach(t => { svg.appendChild(el("line", { x1: sx(t), x2: sx(t), y1: 0, y2: H - 22, stroke: "#1b1e2e" }));
-    const tx = el("text", { x: sx(t), y: H - 6, "text-anchor": "middle" }); tx.textContent = t; svg.appendChild(tx); });
-  rows.forEach((r, k) => { const y = k * (rh + gapY);
-    const lb = el("text", { x: Lw - 10, y: y + rh / 2 + 4, "text-anchor": "end", style: "fill:#f5fbff;font-size:13px" }); lb.textContent = short2(meta[r.id]); svg.appendChild(lb);
-    let x0 = 0;
-    CAT.forEach(([key, lab, col], j) => { const v = r.split[key]; if (!v) return;
-      const x = sx(x0) + (j ? 1 : 0), w = Math.max(sx(x0 + v) - sx(x0) - 2, 1);
-      svg.appendChild(el("rect", { x, y, width: w, height: rh, fill: col, rx: j === CAT.length - 1 ? 4 : 0,
-        "data-tip": `<b>${short2(meta[r.id])}</b><br>${lab}: ${v} of ${r.tracked} tracked changes` })); x0 += v; });
-    svg.appendChild(el("line", { x1: sx(r.dfl_events), x2: sx(r.dfl_events), y1: y - 3, y2: y + rh + 3, stroke: "#f5fbff", "stroke-width": 2,
-      "data-tip": `<b>${short2(meta[r.id])}</b><br>DFL logged ${r.dfl_events}: ${r.dfl.tackles} tackles, ${r.dfl.interceptions} interceptions, ${r.dfl.recoveries} recoveries` }));
-    const tv = el("text", { x: sx(r.tracked) + 6, y: y + rh / 2 + 4 }); tv.textContent = r.tracked; svg.appendChild(tv); });
-  $("gap-chart").appendChild(svg);
-  $("gap-table").innerHTML = `<table><tr><th>Match</th><th>Tracked changes</th><th>with DFL tackle</th><th>interception</th><th>recovery</th><th>no DFL event</th><th>DFL events logged</th></tr>` +
-    rows.map(r => `<tr><td>${short2(meta[r.id])}</td><td>${r.tracked}</td><td>${r.split.tackles}</td><td>${r.split.interceptions}</td><td>${r.split.recoveries}</td><td>${r.split.none}</td><td>${r.dfl_events}</td></tr>`).join("") + `</table>`;
-  $("gap-why").innerHTML = `<p>A change of possession in tracking is just the ball moving from near one player to near an opponent. The DFL's operators decide which of those are defensive actions: a tackle only when the defender wins a ground duel against the player on the ball, an interception only when a pass is read and cut out, a recovery when a loose ball is won. ` +
-    `Most of what tracking sees is none of these: a brief touch, a ball passing close to a defender, a contested bounce. Even DFL events that happen are often not where tracking puts a change of possession: only ${pct(by.interceptions.recall)} of DFL interceptions and ${pct(by.tackles.recall)} of its tackles are found within 2 s.</p>` +
-    `<p class="note">The tackle and interception rules were learned from the DFL's own labels on these seven matches, choosing thresholds leave-one-match-out, and then frozen. Learning the definition from the labels improves the counts but not the agreement: the judgement isn't in the positions.</p>`;
-
-  tileRow("works-tiles", [[`${P.goals[0]}/${P.goals[1]}`, "goals found"], [`${P.scorers[0]}/${P.scorers[1]}`, "scorers right"],
-    [`${P.minutes[0]}/${P.minutes[1]}`, "players' minutes within 1"], [fmt(by.passes.r, 2), "passes, per-player r"]]);
-  $("works-text").innerHTML = `<p>Events defined by the ball and the clock come back from tracking. A goal is a dead ball in a goal mouth followed by a kick-off; minutes are presence on the pitch; a pass is the ball moving between teammates (${pct(by.passes.recall)} of official passes found within 2 s). ` +
-    `The one goal missed was a stoppage-time penalty after which the match ended without a kick-off. Assists are weaker (${P.assists[0]} of ${P.assists[1]}): an opponent's brief touch between the pass and the shot breaks the chain the rule looks for.</p>`;
-
-  const DN = { tackles: "Tackles won", interceptions: "Interceptions", recoveries: "Recoveries", clearances: "Clearances", blocks: "Blocks", passes: "Passes", shots: "Shots" };
-  $("all-def").innerHTML = `<tr><th>Stat</th><th>Official</th><th>Derived</th><th>Per-player r</th><th>Precision ±2 s</th><th>Recall ±2 s</th></tr>` +
-    I.defence.map(x => `<tr><td>${DN[x.stat]}</td><td>${N(x.official)}</td><td>${N(x.derived)}</td><td>${fmt(x.r, 2)}</td><td>${pct(x.precision)}</td><td>${pct(x.recall)}</td></tr>`).join("");
-  $("doesnt-text").innerHTML = [
-    `<b>Tackles</b> (learned from DFL labels): ${N(by.tackles.derived)} derived against ${N(by.tackles.official)}, per-player r ${fmt(by.tackles.r, 2)}; only ${pct(by.tackles.precision)} match an official tackle. A won duel and a ball that simply bounces between two close players look alike in positions.`,
-    `<b>Interceptions</b> (learned from DFL labels): ${by.interceptions.derived} against ${by.interceptions.official}, r ${fmt(by.interceptions.r, 2)}. Whether a pass was read and cut out, or just went astray, is the operator's call.`,
-    `<b>Recoveries</b> take every other ball won from an opponent: ${N(by.recoveries.derived)} against ${N(by.recoveries.official)}. They are what's left of the gap.`,
-    `<b>Clearances and blocks</b> depend on who actually touched the ball in a crowded box, which the nearest player often isn't: r ${fmt(by.clearances.r, 2)} and ${fmt(by.blocks.r, 2)}.`,
-  ].map(x => `<li><p>${x}</p></li>`).join("");
-
-  tileRow("fp-tiles", [[`${PF.exact}/${PF.n}`, "fantasy totals exactly right"], [`${PF.defcon_both}/${PF.defcon_derived}`, "players who reached the defensive bonus were the right players"], [PF.mae.toFixed(2), "mean gap, points"], [fmt(PF.r, 2), "per-player r"],
-    [`${PF.without_defcon_exact}/${PF.n}`, "exact without the defensive and bonus points"]]);
-  $("fp-text").innerHTML = `<p><b>${PF.exact} of ${PF.n} fantasy totals are exactly right, but only ${PF.defcon_both} of the ${PF.defcon_derived} players who reached the defensive bonus were the right players.</b></p><p>FPL-style points computed twice, from the official events and from tracking, with the official cards on both sides. What works carries the score: with the defensive-contribution bonus and the bonus points left out, ${PF.without_defcon_exact} of ${PF.n} totals match. ` +
-    `What doesn't decides the rest. Once the tackle and interception rules were learned from the DFL's labels, the defensive threshold is reached as often on derived counts as on official ones (${PF.defcon_derived} against ${PF.defcon_official} player-matches), but by different players: only ${PF.defcon_both} are the same. ` +
-    `The counts were tuned to agree; the judgement of who defended wasn't recovered. A tracking-only fantasy score is as good as its goals and minutes, and no better than its defensive counts.</p>`;
-
-  const frac = a => `${a[0]}/${a[1]}`;
-  $("match-table").innerHTML = `<tr><th>Match</th><th>Goals</th><th>Scorers</th><th>Assists</th><th>Minutes</th><th>Passes r</th><th>CBI r</th><th>VAEP r</th><th>Fantasy exact</th><th>Def. bonus off · der</th></tr>` +
-    I.matches.map(m => { const t = m.tiles, f = m.fantasy;
-      return `<tr data-m="${m.id}" style="cursor:pointer" data-tip="${m.competition}, ${m.date}"><td style="white-space:nowrap">${short2(m)}</td><td>${frac(t.goals)}</td><td>${frac(t.scorers)}</td><td>${frac(t.assists)}</td>` +
-        `<td>${frac(t.minutes)}</td><td>${fmt(t.passes_r, 2)}</td><td>${fmt(t.cbi_r, 2)}</td><td>${fmt(t.vaep_r, 2)}</td><td>${f.exact}/${f.n}</td><td>${f.defcon_official} · ${f.defcon_derived}</td></tr>`; }).join("");
-  $("match-table").onclick = e => { const r = e.target.closest("tr[data-m]"); if (!r) return; loadMatch(r.dataset.m);
-    $("match-seg").scrollIntoView({ behavior: "smooth" }); };
-  $("match-seg").innerHTML = I.matches.map(m => `<button data-m="${m.id}">${short2(m)}</button>`).join("");
-  $("match-seg").onclick = e => { const b = e.target.closest("button"); if (b) loadMatch(b.dataset.m); };
-})();
+function loadMatch(id) { if (window.MATCHES && window.MATCHES[id]) { render(window.MATCHES[id]); return; }
+  const sc = document.createElement("script"); sc.src = `data/${id}.js`; sc.onload = () => render(window.MATCHES[id]); document.head.appendChild(sc); }
+$("match-seg").innerHTML = I.matches.map(m => `<button data-m="${m.id}">${mname(m)}</button>`).join("");
+$("match-seg").onclick = e => { const b = e.target.closest("button"); if (b) loadMatch(b.dataset.m); };
 const fromHash = location.hash.slice(1);
-loadMatch(I.matches.some(m => m.id === fromHash) ? fromHash : I.matches[0].id);
+let loaded = false;
+const ensure = () => { if (!loaded) { loaded = true; loadMatch(I.matches.some(m => m.id === fromHash) ? fromHash : I.matches[0].id); } };
+$("explore").addEventListener("toggle", ensure); $("appendix").addEventListener("toggle", ensure);
+if (I.matches.some(m => m.id === fromHash)) { $("explore").open = true; ensure(); }
 </script>
 </body>
 </html>
